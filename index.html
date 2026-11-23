@@ -246,6 +246,16 @@ button.pill:active{background:var(--surface-2)}
 .clockbar{height:5px;border-radius:99px;background:var(--surface-2);margin-top:12px;overflow:hidden}
 .clockbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width 1s linear}
 .clockbar i.green{background:var(--good);transition:width .45s cubic-bezier(.22,1,.36,1)}
+.seg{display:flex;background:var(--surface);border-radius:12px;padding:3px;margin-top:26px;gap:3px}
+.seg button{flex:1;min-height:36px;border-radius:9px;font-size:15px;font-weight:600;color:var(--label-2)}
+.seg button.on{background:var(--surface-2);color:var(--label);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.cbline{display:flex;align-items:center;gap:6px;margin-top:10px;justify-content:center}
+.cbline i{width:18px;height:5px;border-radius:99px;background:var(--surface-2)}
+.cbline i.done{background:var(--accent)}
+.cbline i.now{background:var(--accent);opacity:.5}
+.cbline span{font-size:13px;color:var(--label-2);margin-left:6px;font-variant-numeric:tabular-nums}
+.cbcard{margin-bottom:14px;font-size:14px;line-height:1.5;color:var(--label-2);box-shadow:inset 0 0 0 1px rgba(255,159,10,.35)}
+.cbcard b{color:var(--accent)}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -645,6 +655,7 @@ function autoAdjust(feeling, session){
 
 /* Odhad, co udělá nejbližší trénink, když půjde "akorát". Pro šipku u dne. */
 function nextHint(){
+  if (cbOn()) return 0;
   if ((DB.sinceChange||0)+1 < CHANGE_COOLDOWN) return 0;
   for (var i=0;i<PLAN.length;i++){
     var n=PLAN[i].n;
@@ -779,6 +790,16 @@ function viewToday(){
        '</div></button>';
   });
   h+='</div>';
+  h+='<div class="seg" role="tablist">'+
+     '<button class="'+(cbOn()?'':'on')+'" data-act="mode" data-m="classic">Classic</button>'+
+     '<button class="'+(cbOn()?'on':'')+'" data-act="mode" data-m="comeback">Comeback</button></div>';
+  if (cbOn()){
+    h+='<div class="cbline">';
+    COMEBACK_STEPS.forEach(function(v,j){
+      h+='<i class="'+(j<DB.comeback.step?'done':j===DB.comeback.step?'now':'')+'"></i>';
+    });
+    h+='<span>trénink '+(DB.comeback.step+1)+' z '+COMEBACK_STEPS.length+' · '+Math.round(cbPct()*100)+' % opakování</span></div>';
+  }
   var doneToday=DB.workouts.some(function(w){ return w.date===today(); });
   var planToday=wdays.some(function(x){ return x.today && x.plan; });
   h+= doneToday
@@ -846,6 +867,10 @@ function progressExplainer(){
           'a po pěti trénincích se celý žebřík zvedne o jedno. Tvoje odpověď po tréninku na něj nemá vliv.'
         : 'Shyby teď jedou běžný žebřík podle kreditu. V Plánu si můžeš zapnout program Fighter Pull-Up: zadáš maximum '+
           'a appka pak vede pět sérií v klesajícím žebříku, který se sám zvedá.'))+
+    item('Comeback po nemoci',
+      'Na hlavní stránce přepneš z Classic na Comeback. Cviky, série i váhy zůstanou, jen opakování v sérii spadnou na 50 % '+
+      'a každý trénink se zvednou o 10 %. Po pátém tréninku (90 %) se appka sama vrátí na Classic. Odpověď „Těžké“ krok zopakuje. '+
+      'Kredit, úrovně ani program shybů se během comebacku neposouvají.')+
     item('Automatika a rychlý zápis',
       'Trénink, který neuložíš do '+AUTO_CLOSE_MIN+' minut, se uloží sám jako „Akorát“. Rychlý zápis přes „Nahrát manuálně“ '+
       'uloží celý plán jako odcvičený, taky jako „Akorát“. Oba se tedy počítají do posunu stejně jako běžný trénink.')+
@@ -953,6 +978,8 @@ function viewPlan(){
      '</div><div style="font-size:15px;line-height:1.55;margin-top:12px">'+
      'O posun se stará odpověď po tréninku. Každý cvik si sbírá kredit a úroveň se zvedne, teprve když nasbírá dost — a čím výš jsi, tím víc ho potřebuje. '+
      'Nikdy dřív než po '+CREDIT_MIN_SESSIONS+' trénincích na dané úrovni a nejvýš jeden cvik za trénink.</div></div>';
+  if (cbOn()) h+='<div class="card cbcard">Běží <b>Comeback</b>: teď '+Math.round(cbPct()*100)+' % opakování, trénink '+
+     (DB.comeback.step+1)+' z '+COMEBACK_STEPS.length+'. Níž vidíš úrovně Classicu, ke kterým se vracíš. Úrovně se během comebacku nemění.</div>';
   h+='<div class="list">';
   PLAN.forEach(function(p,i){
     if (p.n===FPU_NAME){
@@ -1056,7 +1083,8 @@ function viewHistory(){
     }
     var v=volumeOf(w);
     h+='<button class="row" data-act="open" data-id="'+w.id+'"><div class="g"><div class="t">'+cap(fmtLong.format(pd(w.date)))+'</div>'+
-      '<div class="s">'+(w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování</div></div>'+
+      '<div class="s">'+(w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování'+
+      (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+'</div></div>'+
       '<div class="v">'+(v?fmtKg(v):"")+'</div>'+
       '<svg class="chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>';
   });
@@ -1068,21 +1096,45 @@ function viewHistory(){
   return h;
 }
 
+/* ============ Comeback po nemoci ============
+   Dočasný režim: opakování na 50 % Classicu, každý trénink o 10 % víc.
+   Po pátém tréninku (90 %) se appka sama vrátí na Classic. Série a váhy
+   zůstávají, krátí se jen počet opakování v sérii. Úrovně ani kredit
+   se během comebacku nemění, aby se progrese nepočítala z oslabeného těla. */
+var COMEBACK_STEPS=[0.5,0.6,0.7,0.8,0.9];
+function cbOn(){ return !!(DB.comeback && DB.comeback.step < COMEBACK_STEPS.length); }
+function cbPct(){ return cbOn() ? COMEBACK_STEPS[DB.comeback.step] : 1; }
+function cbR(r){ return Math.max(1, Math.round(r*cbPct())); }
+function cbTag(){ return cbOn() ? "Comeback "+Math.round(cbPct()*100)+" %" : ""; }
+var lastCb=null;   /* výsledek posledního uloženého comeback tréninku */
+function cbAfterSave(feeling){
+  if (!cbOn()) return null;
+  var from=cbPct();
+  if (feeling==="hard") return lastCb={ stay:true, pct:from };
+  DB.comeback.step++;
+  if (DB.comeback.step >= COMEBACK_STEPS.length){ DB.comeback=null; return lastCb={ done:true, pct:from }; }
+  return lastCb={ next:cbPct(), pct:from };
+}
+
 function buildSession(){
   return PLAN.map(function(p,k){
+    var tag=cbOn() ? cbTag()+" · " : "";
     if (p.n===FPU_NAME){
       var f=fpuToday();
       if (f){
-        var sum=f.ladder.reduce(function(t,n){ return t+n; },0);
-        return { name:p.n, sets:[], target:sum, ladder:f.ladder,
-                 plan:{s:5,r:f.ladder[0],w:0},
-                 hint:"Fighter Pull-Up · cyklus "+f.cycle+", den "+f.day+" · "+f.ladder.join(", "),
-                 draft:{ w:0, r:f.ladder[0] } };
+        var lad=f.ladder.map(cbR);
+        var sum=lad.reduce(function(t,n){ return t+n; },0);
+        var lbl="Fighter Pull-Up · "+lad.join(", ");
+        return { name:p.n, sets:[], target:sum, ladder:lad, label:lbl,
+                 plan:{s:5,r:lad[0],w:0},
+                 hint:tag+(cbOn() ? lbl : "Fighter Pull-Up · cyklus "+f.cycle+", den "+f.day+" · "+lad.join(", ")),
+                 draft:{ w:0, r:lad[0] } };
       }
     }
-    var x=p.lv[lvl(k)];
-    return { name:p.n, sets:[], target:x.s*x.r, plan:{s:x.s,r:x.r,w:x.w},
-             hint:lvLabel(x), draft:{ w:x.w, r:x.r } };
+    var x=p.lv[lvl(k)], r=cbR(x.r);
+    var lbl=lvLabel({s:x.s, r:r, w:x.w, t:x.t});
+    return { name:p.n, sets:[], target:x.s*r, plan:{s:x.s,r:r,w:x.w}, label:lbl,
+             hint:tag+lbl, draft:{ w:x.w, r:r } };
   });
 }
 function repsIn(e){ var t=0; (e.sets||[]).forEach(function(x){ t+=Number(x.r)||0; }); return t; }
@@ -1218,7 +1270,7 @@ document.getElementById("notesbtn").addEventListener("click", sheetNotes);
 function backupBlob(){
   return JSON.stringify({ v:DB.v, workouts:DB.workouts, levels:DB.levels,
                           lvlAge:DB.lvlAge, credit:DB.credit, feel:DB.feel,
-                          sinceChange:DB.sinceChange, settings:DB.settings, notes:DB.notes, fpu:DB.fpu, cal:DB.cal,
+                          sinceChange:DB.sinceChange, settings:DB.settings, notes:DB.notes, fpu:DB.fpu, cal:DB.cal, comeback:DB.comeback,
                           savedAt:new Date().toISOString() });
 }
 function applyBackup(o){
@@ -1226,7 +1278,7 @@ function applyBackup(o){
   DB.workouts=o.workouts;
   DB.levels=o.levels||{}; DB.lvlAge=o.lvlAge||{}; DB.credit=o.credit||{};
   DB.feel=o.feel||null; DB.sinceChange=o.sinceChange||0;
-  DB.notes=Array.isArray(o.notes)?o.notes:[]; DB.fpu=o.fpu||null; DB.cal=o.cal||{};
+  DB.notes=Array.isArray(o.notes)?o.notes:[]; DB.fpu=o.fpu||null; DB.cal=o.cal||{}; DB.comeback=o.comeback||null;
   if (o.settings) DB.settings=Object.assign(DB.settings, o.settings);
   DB.active=null; DB.backupAt=DB.workouts.length;
   return true;
@@ -1510,10 +1562,16 @@ function allReps(){
 
 /* Uloží trénink, připíše kredit, posune shyby. Vrací změny úrovní. */
 function storeWorkout(feeling, date, minutes, session, extra){
-  var changes=autoAdjust(feeling, session);
-  if (DB.fpu && DB.fpu.max && session.some(function(e){ return e.name===FPU_NAME; })) fpuAdvance();
+  var changes=[], cb=null, cbp=cbOn() ? cbPct() : 0;
+  lastCb=null;
+  if (cbp){
+    cb=cbAfterSave(feeling);
+  } else {
+    changes=autoAdjust(feeling, session);
+    if (DB.fpu && DB.fpu.max && session.some(function(e){ return e.name===FPU_NAME; })) fpuAdvance();
+  }
   var w={ id:"w"+Date.now()+Math.floor(Math.random()*1000), date:date, minutes:minutes, feel:feeling,
-          chg:(changes[0]?changes[0].dir:0),
+          chg:(changes[0]?changes[0].dir:0), cb:cbp||undefined,
           exercises:session.map(function(e){ return { name:e.name, sets:e.sets }; }) };
   if (extra) for (var k in extra) w[k]=extra[k];
   DB.workouts.push(w);
@@ -1589,7 +1647,11 @@ function commit(feeling, sh){
                '<div class="g"><div class="t">'+esc(c.name)+'</div><div class="s">'+esc(c.to)+'</div></div></div>';
       }).join("")+'</div>'
     : '<div class="card" style="font-size:15px;color:var(--label-2);line-height:1.5">'+
-      (feeling==="hard"
+      (lastCb
+        ? (lastCb.done ? "Comeback je za tebou. Od dalšího tréninku jedeš zase Classic na plné úrovni."
+          : lastCb.stay ? "Comeback zůstává na "+Math.round(lastCb.pct*100)+" %. Další krok přijde, až to půjde líp."
+          : "Comeback: další trénink na "+Math.round(lastCb.next*100)+" %.")
+        : feeling==="hard"
         ? "Zatím nic neubírám. Cvik jde o úroveň níž, až když několikrát po sobě nesplníš cíl."
         : "Kredit se připsal. Posun přijde, až ho některý cvik nasbírá dost. Stav vidíš v Přehledu dole.")+'</div>';
   sh.innerHTML='<div class="grab"></div><h3>Uloženo</h3><p class="hint">'+
@@ -1623,11 +1685,8 @@ function calEnd(hhmm){
 }
 function calUrl(k){
   var t=DB.settings.calTime||"17:00";
-  var lines=PLAN.map(function(p,i){
-    if (p.n===FPU_NAME){ var f=fpuToday(); if (f) return "• "+p.n+": "+f.ladder.join(", "); }
-    return "• "+p.n+": "+lvLabel(p.lv[lvl(i)]);
-  });
-  var details="Plán tréninku:\n"+lines.join("\n");
+  var lines=buildSession().map(function(e){ return "• "+e.name+": "+e.label; });
+  var details=(cbOn()?cbTag()+"\n\n":"")+"Plán tréninku:\n"+lines.join("\n");
   if (/^https?:/.test(location.href)) details+="\n\nAppka: "+location.href.split("#")[0];
   var tz="";
   try { tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""; } catch(e){}
@@ -1666,6 +1725,39 @@ function bindCal(sh){
   });
 }
 
+function sheetMode(m){
+  if (m==="classic" && !cbOn()) return;
+  if (m==="comeback" && cbOn()) return;
+  if (m==="comeback"){
+    var rows=COMEBACK_STEPS.map(function(v,j){
+      return '<div class="row"><div class="g"><div class="t">'+(j+1)+'. trénink</div></div><div class="v">'+Math.round(v*100)+' %</div></div>';
+    }).join("")+'<div class="row"><div class="g"><div class="t">Pak zase Classic</div></div><div class="v">100 %</div></div>';
+    openSheet('<h3>Comeback po nemoci</h3>'+
+      '<p class="hint">Stejné cviky, série i váhy, jen méně opakování v sérii. Začneš na polovině a každý trénink přidáš 10 %. '+
+      'Když dáš po tréninku „Těžké“, krok se zopakuje. Úrovně a kredit se během comebacku nemění.</p>'+
+      '<div class="list">'+rows+'</div>'+
+      '<button class="btn" id="cbgo" style="margin-top:16px">Spustit comeback</button>'+
+      '<button class="btn ghost" id="cbno">Zůstat na Classic</button>',
+      function(sh){
+        sh.querySelector("#cbgo").addEventListener("click", function(){
+          DB.comeback={ step:0, since:today() }; saveNow(); closeSheet(); render();
+        });
+        sh.querySelector("#cbno").addEventListener("click", closeSheet);
+      });
+  } else {
+    openSheet('<h3>Zpátky na Classic?</h3>'+
+      '<p class="hint">Comeback skončí a další trénink pojede na plnou úroveň. Teď jsi na '+Math.round(cbPct()*100)+' %.</p>'+
+      '<button class="btn" id="cbend">Přepnout na Classic</button>'+
+      '<button class="btn ghost" id="cbno">Pokračovat v comebacku</button>',
+      function(sh){
+        sh.querySelector("#cbend").addEventListener("click", function(){
+          DB.comeback=null; saveNow(); closeSheet(); render();
+        });
+        sh.querySelector("#cbno").addEventListener("click", closeSheet);
+      });
+  }
+}
+
 function sheetDay(k){
   var w=DB.workouts.filter(function(x){ return x.date===k; })[0];
   if (w) return sheetWorkout(w.id);
@@ -1682,25 +1774,15 @@ function sheetDay(k){
   }
 
   var totS=0, totR=0;
-  var rows=PLAN.map(function(p,i){
-    if (p.n===FPU_NAME){
-      var f=fpuToday();
-      if (f){
-        var sum=f.ladder.reduce(function(t,q){ return t+q; },0);
-        totS+=5; totR+=sum;
-        return '<div class="row"><div class="g"><div class="t">'+esc(p.n)+'</div>'+
-               '<div class="s">Fighter Pull-Up · '+f.ladder.join(", ")+'</div></div>'+
-               '<div class="v">'+sum+'×</div></div>';
-      }
-    }
-    var x=p.lv[lvl(i)]; totS+=x.s; totR+=x.s*x.r;
-    return '<div class="row"><div class="g"><div class="t">'+esc(p.n)+'</div>'+
-           '<div class="s">'+esc(lvLabel(x))+'</div></div>'+
-           '<div class="v">'+(x.s*x.r)+'×</div></div>';
+  var rows=buildSession().map(function(e){
+    totS+=e.ladder ? e.ladder.length : e.plan.s; totR+=e.target;
+    return '<div class="row"><div class="g"><div class="t">'+esc(e.name)+'</div>'+
+           '<div class="s">'+esc(e.label)+'</div></div>'+
+           '<div class="v">'+e.target+'×</div></div>';
   }).join("");
 
   openSheet('<h3>'+cap(fmtLong.format(pd(k)))+'</h3>'+
-    '<p class="hint">Co tě '+when+' čeká · '+totS+' sérií · '+totR+' opakování</p>'+
+    '<p class="hint">Co tě '+when+' čeká · '+(cbOn()?cbTag()+' · ':'')+totS+' sérií · '+totR+' opakování</p>'+
     '<div class="list">'+rows+'</div>'+
     (d===0 && !DB.active ? '<button class="btn" id="go" style="margin-top:16px">Začít trénink</button>' : '')+
     (d>=0 ? calBlock(k) : '')+
@@ -1755,6 +1837,7 @@ document.addEventListener("click", function(ev){
   else if (a==="lvl") sheetLevels(i);
   else if (a==="fpu") sheetFpu();
   else if (a==="day") sheetDay(t.dataset.k);
+  else if (a==="mode") sheetMode(t.dataset.m);
   else if (a==="backup") sheetBackup();
   else if (a==="log"){
     var e0=cur();
@@ -1816,6 +1899,7 @@ document.addEventListener("click", function(ev){
   if (DB.backupAt==null) DB.backupAt=0;
   if (!Array.isArray(DB.notes)) DB.notes=[];
   if (DB.fpu===undefined) DB.fpu=null;
+  if (DB.comeback===undefined) DB.comeback=null;
   if (!DB.cal || typeof DB.cal!=="object") DB.cal={};
   if (!DB.settings.calTime) DB.settings.calTime="17:00";
   if (!DB.mig3){
