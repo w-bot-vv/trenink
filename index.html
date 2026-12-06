@@ -445,10 +445,24 @@ function nice(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
 function pl(n, one, few, many){ return n===1 ? one : (n>=2 && n<=4) ? few : many; }
 function nPl(n, one, few, many){ return n+" "+pl(n, one, few, many); }
 
+/* Dny, kdy se necvičí (0 = neděle … 3 = středa). Trénink, který na ně
+   vyjde, se automaticky posune na nejbližší další den. */
+function skipDays(){ return Array.isArray(DB.settings.skipDays) ? DB.settings.skipDays : [3]; }
+function okDay(k){
+  var guard=0;
+  while (skipDays().indexOf(pd(k).getDay())>=0 && guard++<7) k=addDays(k,1);
+  return k;
+}
+function stepDay(k){ return okDay(addDays(k, DB.settings.intervalDays)); }
 function nextDue(){
   var s = sorted();
-  if (!s.length) return today();
-  return addDays(s[s.length-1].date, DB.settings.intervalDays);
+  if (!s.length) return okDay(today());
+  return stepDay(s[s.length-1].date);
+}
+/* první plánovaný den od dneška: zpoždění se nedohání, jen se posune */
+function firstPlanDay(){
+  var d=nextDue();
+  return d < today() ? okDay(today()) : d;
 }
 function weekSeries(n){
   var out=[], base=startOfWeek(new Date());
@@ -464,16 +478,15 @@ function weekPlan(){
   var mon=startOfWeek(new Date()), sun=new Date(mon); sun.setDate(sun.getDate()+6);
   var a=dk(mon), b=dk(sun);
   var done=DB.workouts.filter(function(w){ return w.date>=a && w.date<=b; }).length;
-  var d=nextDue(); if (d < today()) d=today();
+  var d=firstPlanDay();
   var rem=0;
-  while (d<=b && rem<10){ rem++; d=addDays(d, DB.settings.intervalDays); }
+  while (d<=b && rem<10){ rem++; d=stepDay(d); }
   return { done:done, rem:rem, total:done+rem };
 }
 function weekDays(){
   var mon=startOfWeek(new Date()), sunD=new Date(mon); sunD.setDate(sunD.getDate()+6);
-  var sun=dk(sunD), plan={}, d=nextDue(), guard=0;
-  if (d < today()) d=today();
-  while (d<=sun && guard++<10){ plan[d]=1; d=addDays(d, DB.settings.intervalDays); }
+  var sun=dk(sunD), plan={}, d=firstPlanDay(), guard=0;
+  while (d<=sun && guard++<10){ plan[d]=1; d=stepDay(d); }
   var wd=["po","út","st","čt","pá","so","ne"], out=[];
   for (var i=0;i<7;i++){
     var x=new Date(mon); x.setDate(x.getDate()+i);
@@ -972,7 +985,7 @@ function viewStats(){
 }
 
 function viewPlan(){
-  var h='<h1>Plán</h1><p class="sub">8 cviků, 30 opakování každý · '+DB.settings.targetMinutes+' minut každý '+DB.settings.intervalDays+'. den</p>';
+  var h='<h1>Plán</h1><p class="sub">8 cviků, 30 opakování každý · '+DB.settings.targetMinutes+' minut každý '+DB.settings.intervalDays+'. den · ve středu volno</p>';
   h+='<div class="card" style="margin-bottom:20px"><div style="font-size:15px;line-height:1.55;color:var(--label-2)">'+
      'Počet opakování zůstává na 30. Posouvá se to, jak je rozdělíš — méně sérií je těžší. Až i to jde snadno, přidá se zátěž a série se vrátí zpátky nahoru.'+
      '</div><div style="font-size:15px;line-height:1.55;margin-top:12px">'+
@@ -1668,9 +1681,8 @@ function commit(feeling, sh){
    Bez serveru a bez přihlašování: appka sestaví odkaz na formulář nové
    události v Google Kalendáři, ty ji jen potvrdíš. */
 function nextTrainingDay(){
-  var d=nextDue();
-  if (d < today()) d=today();
-  if (d===today() && DB.workouts.some(function(w){ return w.date===today(); })) d=addDays(today(), DB.settings.intervalDays);
+  var d=firstPlanDay();
+  if (d===today() && DB.workouts.some(function(w){ return w.date===today(); })) d=stepDay(today());
   return d;
 }
 function calStamp(k, hhmm, plusMin){

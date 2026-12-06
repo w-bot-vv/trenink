@@ -1,5 +1,5 @@
 /* Offline cache. Verzi zvyš, když nahraješ novou verzi appky. */
-const CACHE = "trenink-v12";
+const CACHE = "trenink-v13";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png?v=3", "./icon-192.png?v=3", "./icon-512.png?v=3"];
 
 self.addEventListener("install", e => {
