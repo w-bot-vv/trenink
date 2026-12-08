@@ -256,6 +256,9 @@ button.pill:active{background:var(--surface-2)}
 .cbline span{font-size:13px;color:var(--label-2);margin-left:6px;font-variant-numeric:tabular-nums}
 .cbcard{margin-bottom:14px;font-size:14px;line-height:1.5;color:var(--label-2);box-shadow:inset 0 0 0 1px rgba(255,159,10,.35)}
 .cbcard b{color:var(--accent)}
+.hotelbtn{margin-top:10px;background:var(--surface);color:var(--label);font-weight:600;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.hotelbtn:active{background:var(--surface-2)}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -818,7 +821,8 @@ function viewToday(){
   h+= doneToday
     ? '<div class="donetoday"><span class="tick on">✓</span> Dnes splněno</div>'
     : planToday
-      ? '<button class="btn" style="margin-top:30px" data-act="start">Začít trénink</button>'
+      ? '<button class="btn" style="margin-top:30px" data-act="start">Začít trénink</button>'+
+        '<button class="btn hotelbtn" data-act="hotel">🏨 Hotel · trénink bez vybavení</button>'
       : '<div class="dayoff">Day off</div>';
   h+='<button class="btn link" data-act="manual">Nahrát manuálně</button>';
   return h;
@@ -880,6 +884,9 @@ function progressExplainer(){
           'a po pěti trénincích se celý žebřík zvedne o jedno. Tvoje odpověď po tréninku na něj nemá vliv.'
         : 'Shyby teď jedou běžný žebřík podle kreditu. V Plánu si můžeš zapnout program Fighter Pull-Up: zadáš maximum '+
           'a appka pak vede pět sérií v klesajícím žebříku, který se sám zvedá.'))+
+    item('Hotel',
+      'Na cestách spustíš pod „Začít trénink“ hotelový trénink: osm cviků bez vybavení na stejné partie jako doma, 3×10 na každý. '+
+      'Stačí postel, židle a ručník. Počítá se do historie a statistik, ale úrovně, kredit ani shyby neposouvá.')+
     item('Comeback po nemoci',
       'Na hlavní stránce přepneš z Classic na Comeback. Cviky, série i váhy zůstanou, jen opakování v sérii spadnou na 50 % '+
       'a každý trénink se zvednou o 10 %. Po pátém tréninku (90 %) se appka sama vrátí na Classic. Odpověď „Těžké“ krok zopakuje. '+
@@ -1097,7 +1104,7 @@ function viewHistory(){
     var v=volumeOf(w);
     h+='<button class="row" data-act="open" data-id="'+w.id+'"><div class="g"><div class="t">'+cap(fmtLong.format(pd(w.date)))+'</div>'+
       '<div class="s">'+(w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování'+
-      (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+'</div></div>'+
+      (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+(w.hotel?' · 🏨 hotel':'')+'</div></div>'+
       '<div class="v">'+(v?fmtKg(v):"")+'</div>'+
       '<svg class="chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>';
   });
@@ -1127,6 +1134,47 @@ function cbAfterSave(feeling){
   DB.comeback.step++;
   if (DB.comeback.step >= COMEBACK_STEPS.length){ DB.comeback=null; return lastCb={ done:true, pct:from }; }
   return lastCb={ next:cbPct(), pct:from };
+}
+
+/* ============ Hotel ============
+   Trénink bez vybavení na cesty: stejných 8 svalových partií, 3×10 na cvik.
+   Stačí postel, židle a ručník. Úrovně, kredit ani shyby se neposouvají,
+   comeback (pokud běží) ano — opakování se krátí stejně jako doma. */
+var HOTEL=[
+  { n:"Kliky",                t:"tělo rovné, hrudník až k zemi" },
+  { n:"Široké kliky",         t:"ruce široko, místo bench pressu" },
+  { n:"Superman",             t:"na břiše zvedni ruce i nohy, 2 s nahoře · místo shybů" },
+  { n:"Dipy o postel",        t:"ruce na hraně postele nebo židle, kolena pokrčená" },
+  { n:"Sed-leh",              t:"bez zátěže, pomalu dolů" },
+  { n:"Zdvihy nohou vleže",   t:"ruce pod zadek, bedra přitisknutá k zemi" },
+  { n:"Biceps s ručníkem",    t:"ručník pod chodidlem, táhni proti noze, 3 s nahoru" },
+  { n:"Výpady vzad",          t:"střídavě nohy, potichu kvůli sousedům" }
+];
+function buildHotelSession(){
+  return HOTEL.map(function(x){
+    var r=cbR(10), lbl="3×"+r+" · "+x.t;
+    return { name:x.n, sets:[], target:3*r, plan:{s:3,r:r,w:0}, label:lbl,
+             hint:"🏨 Hotel"+(cbOn()?" · "+cbTag():"")+" · "+lbl, draft:{ w:0, r:r } };
+  });
+}
+function sheetHotel(){
+  var rows=buildHotelSession().map(function(e){
+    return '<div class="row"><div class="g"><div class="t">'+esc(e.name)+'</div><div class="s">'+esc(e.label)+'</div></div>'+
+           '<div class="v">'+e.target+'×</div></div>';
+  }).join("");
+  openSheet('<h3>🏨 Hotelový trénink</h3>'+
+    '<p class="hint">Bez vybavení, stačí postel, židle a ručník. Stejné partie jako doma, '+(cbOn()?cbTag()+', ':'')+
+    '30 minut. Úrovně a kredit se nemění, doma navážeš tam, kde jsi skončil.</p>'+
+    '<div class="list">'+rows+'</div>'+
+    '<button class="btn" id="hgo" style="margin-top:16px">Začít hotelový trénink</button>'+
+    '<button class="btn ghost" id="hno">Zavřít</button>',
+    function(sh){
+      sh.querySelector("#hgo").addEventListener("click", function(){
+        DB.active={ startedAt:Date.now(), manual:false, hotel:true, idx:0, exercises:buildHotelSession() };
+        saveNow(); closeSheet(); tab="today"; render(); scrollTop();
+      });
+      sh.querySelector("#hno").addEventListener("click", closeSheet);
+    });
 }
 
 function buildSession(){
@@ -1577,9 +1625,10 @@ function allReps(){
 function storeWorkout(feeling, date, minutes, session, extra){
   var changes=[], cb=null, cbp=cbOn() ? cbPct() : 0;
   lastCb=null;
+  var hotel=!!(extra && extra.hotel);
   if (cbp){
     cb=cbAfterSave(feeling);
-  } else {
+  } else if (!hotel){
     changes=autoAdjust(feeling, session);
     if (DB.fpu && DB.fpu.max && session.some(function(e){ return e.name===FPU_NAME; })) fpuAdvance();
   }
@@ -1618,7 +1667,7 @@ function autoCloseCheck(){
     /* délka = do poslední zapsané série, jinak strop 45 minut */
     var mins = A.lastAt ? Math.round((A.lastAt-A.startedAt)/60000) : AUTO_CLOSE_MIN;
     mins = Math.max(1, Math.min(AUTO_CLOSE_MIN, mins));
-    var ch=storeWorkout("mid", day, mins, session, { auto:true });
+    var ch=storeWorkout("mid", day, mins, session, A.hotel ? { auto:true, hotel:true } : { auto:true });
     DB.active=null;
     DB.autoNote={ date:day, minutes:mins, changes:ch };
   }
@@ -1651,7 +1700,8 @@ function commit(feeling, sh){
   if (isNaN(m)||m<1) m = DB.active.manual ? (DB.active.minutes||DB.settings.targetMinutes)
                      : Math.max(1, Math.round((Date.now()-DB.active.startedAt)/60000));
   var session=(DB.active.exercises||[]).filter(function(e){ return e.sets.length; });
-  var changes=storeWorkout(feeling, date, m, session);
+  var wasHotel=!!DB.active.hotel;
+  var changes=storeWorkout(feeling, date, m, session, wasHotel ? { hotel:true } : null);
   DB.active=null; clearInterval(tick); clearTimeout(advTimer); save();
 
   var body = changes.length
@@ -1664,6 +1714,8 @@ function commit(feeling, sh){
         ? (lastCb.done ? "Comeback je za tebou. Od dalšího tréninku jedeš zase Classic na plné úrovni."
           : lastCb.stay ? "Comeback zůstává na "+Math.round(lastCb.pct*100)+" %. Další krok přijde, až to půjde líp."
           : "Comeback: další trénink na "+Math.round(lastCb.next*100)+" %.")
+        : wasHotel
+        ? "Hotelový trénink je zapsaný. Úrovně a kredit se nemění, doma navážeš tam, kde jsi skončil."
         : feeling==="hard"
         ? "Zatím nic neubírám. Cvik jde o úroveň níž, až když několikrát po sobě nesplníš cíl."
         : "Kredit se připsal. Posun přijde, až ho některý cvik nasbírá dost. Stav vidíš v Přehledu dole.")+'</div>';
@@ -1846,6 +1898,10 @@ document.addEventListener("click", function(ev){
     saveNow(); render(); scrollTop();
   }
   else if (a==="manual") sheetManual();
+  else if (a==="hotel"){
+    if (!weekDays().some(function(x){ return x.today && x.plan; })) return;
+    sheetHotel();
+  }
   else if (a==="lvl") sheetLevels(i);
   else if (a==="fpu") sheetFpu();
   else if (a==="day") sheetDay(t.dataset.k);
