@@ -285,6 +285,18 @@ button.pill:active{background:var(--surface-2)}
 .kbcol i.pl{background:var(--surface-2)}
 .kbcol i.km{background:#0A84FF;left:18%;right:18%}
 .kb span{font-size:9px;color:var(--label-3);margin-top:4px;height:12px;font-variant-numeric:tabular-nums}
+.gline{margin-top:9px;font-size:12px;color:var(--label-3)}
+.gline.ok{color:#5EB0FF}
+.gline.bad{color:var(--bad)}
+.kmcard{cursor:pointer}
+.row.grow{margin-bottom:10px;background:var(--surface);border-radius:14px}
+.gstat{border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.gstat.ok{background:rgba(10,132,255,.14);color:#5EB0FF}
+.gstat.bad{background:rgba(255,69,58,.14);color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);transform:translate(-50%,20px);
+  background:#1C1C1E;color:var(--label);border-radius:14px;padding:11px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:70;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -867,9 +879,10 @@ function viewToday(){
     h+='<button class="btn runbtn'+((planToday&&!doneToday)?'':' first')+'" data-act="run">🏃 Běh · '+nice(rdT.km)+' km · '+rdT.title.toLowerCase()+'</button>';
   if (DB.run){
     var rw=runWeek(today()), pc=rw.plan ? Math.min(rw.done/rw.plan,1) : 0;
-    h+='<div class="kmcard"><div class="kmhead"><span>Běh tento týden'+(rw.deload?' · odlehčený':'')+'</span>'+
+    h+='<div class="kmcard" data-act="garmin"><div class="kmhead"><span>Běh tento týden'+(rw.deload?' · odlehčený':'')+'</span>'+
        '<b class="num">'+nice(rw.done)+' / '+nice(rw.plan)+' km</b></div>'+
-       '<div class="kmbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div></div>';
+       '<div class="kmbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div>'+
+       '<div class="gline'+(gOn()?(DB.garmin.ok?' ok':' bad'):'')+'">⌚ '+(gOn() ? 'Garmin · '+gAgo() : 'Propojit Garmin')+'</div></div>';
   }
   h+='<button class="btn link" data-act="manual">Nahrát manuálně</button>';
   return h;
@@ -1067,6 +1080,9 @@ function viewStats(){
 function runPlanHtml(){
   if (!DB.run) return '';
   var rw=runWeek(today()), h='<h2>🏃 Běh</h2>';
+  h+='<button class="row grow" data-act="garmin"><div class="g"><div class="t">⌚ Garmin</div><div class="s">'+
+     (gOn() ? esc(DB.garmin.status||"Připojeno")+' · '+gAgo() : 'Nepropojeno · ťukni a propoj')+'</div></div>'+
+     '<svg class="chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>';
   h+='<div class="card cbcard" style="box-shadow:inset 0 0 0 1px rgba(10,132,255,.3)">Týden '+(rw.i+1)+' běžeckého plánu · cíl <b style="color:#5EB0FF">'+nice(rw.plan)+' km</b>'+
      (rw.deload?' · odlehčený týden':'')+'. Naběháno '+nice(rw.done)+' km.</div>';
   h+='<div class="list">';
@@ -1199,7 +1215,7 @@ function viewHistory(){
     }
     var v=volumeOf(w);
     h+='<button class="row" data-act="open" data-id="'+w.id+'"><div class="g"><div class="t">'+cap(fmtLong.format(pd(w.date)))+'</div>'+
-      '<div class="s">'+(w.run ? '🏃 Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'
+      '<div class="s">'+(w.run ? (w.garmin?'⌚':'🏃')+' Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'
         : (w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování')+
       (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+(w.hotel?' · 🏨 hotel':'')+'</div></div>'+
       '<div class="v">'+(v?fmtKg(v):"")+'</div>'+
@@ -1340,6 +1356,118 @@ function runDay(k){
   return runWeek(k).days.filter(function(d){ return d.k===k; })[0]||null;
 }
 function runDoneOn(k){ return DB.workouts.filter(function(w){ return w.run && w.date===k; }); }
+/* ============ Garmin ============
+   Appka si přes tvůj převaděč (Cloudflare Worker) stáhne běhy z Garmin Connect
+   Personal API. Klíč zůstává jen v telefonu a nejde do zálohy. */
+var G_TOKEN="/personalapitoken-service/personal-api/personal-api-key/token";
+var G_LIST="/activitylist-service/activities/search/activities";
+function gOn(){ return !!(DB.garmin && DB.garmin.worker && DB.garmin.key); }
+function gStatus(msg, ok){ DB.garmin.status=msg; DB.garmin.ok=!!ok; DB.garmin.at=Date.now(); }
+async function gToken(force){
+  var g=DB.garmin;
+  if (!force && g.token && g.tokenExp && Date.now() < g.tokenExp) return g.token;
+  var r=await fetch(g.worker.replace(/\/+$/,"")+G_TOKEN, { method:"POST", headers:{ "Authorization":"ApiKey "+g.key } });
+  if (!r.ok) throw new Error(r.status===401||r.status===403 ? "klic" : "token "+r.status);
+  var t=(await r.text()).trim();
+  if (t.charAt(0)==='"') t=t.replace(/^"|"$/g,"");
+  g.token=t; g.tokenExp=Date.now()+23*3600*1000;   /* platí 24 h, bereme o hodinu míň */
+  return t;
+}
+async function gList(){
+  var g=DB.garmin, url=g.worker.replace(/\/+$/,"")+G_LIST+"?start=0&limit=30";
+  var r=await fetch(url, { headers:{ "Authorization":"Bearer "+(await gToken(false)) } });
+  if (r.status===401){ r=await fetch(url, { headers:{ "Authorization":"Bearer "+(await gToken(true)) } }); }
+  if (!r.ok) throw new Error("list "+r.status);
+  var j=await r.json();
+  return Array.isArray(j) ? j : (j && Array.isArray(j.activities) ? j.activities : []);
+}
+var gBusy=false;
+async function gSync(manual){
+  if (!gOn() || gBusy) return null;
+  if (!manual && DB.garmin.at && Date.now()-DB.garmin.at < 15*60000) return null;
+  gBusy=true;
+  try {
+    var acts=await gList(), from=DB.run ? addDays(DB.run.start,-7) : addDays(today(),-7);
+    var seen={}; DB.workouts.forEach(function(w){ if (w.garminId) seen[w.garminId]=1; });
+    var ids=DB.garmin.ids||(DB.garmin.ids={}), added=[];
+    acts.forEach(function(a){
+      var tk=(a.activityType&&a.activityType.typeKey)||"";
+      if (!/run/i.test(tk)) return;                       /* running, treadmill_running, trail_running … */
+      var id=String(a.activityId||""), day=String(a.startTimeLocal||"").slice(0,10);
+      if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day<from || day>today()) return;
+      if (seen[id] || ids[id]) return;
+      var km=Math.round((Number(a.distance)||0)/100)/10;   /* metry → km na 0,1 */
+      if (!(km>0)) { ids[id]=1; return; }
+      var mins=Math.max(1, Math.round((Number(a.movingDuration)||Number(a.duration)||0)/60));
+      /* ručně zapsaný běh téhož dne nahradí první běh z Garminu, aby se nezdvojil */
+      var manualSame=DB.workouts.filter(function(w){ return w.run && !w.garminId && w.date===day; })[0];
+      if (manualSame && !added.some(function(x){ return x.date===day; }))
+        DB.workouts=DB.workouts.filter(function(w){ return w!==manualSame; });
+      var w={ id:"g"+id, date:day, minutes:mins, run:true, km:km, garminId:id, garmin:true,
+              rtype:(runDay(day)||{}).type, exercises:[{ name:"Běh", unit:"km", sets:[{ w:0, r:km }] }] };
+      if (cbOn()) w.cb=cbPct();
+      DB.workouts.push(w); ids[id]=1; added.push(w);
+    });
+    gStatus(added.length ? "Přidáno "+nPl(added.length,"běh","běhy","běhů")+" ("+nice(Math.round(added.reduce(function(t,w){ return t+w.km; },0)*10)/10)+" km)"
+                         : "Vše aktuální", true);
+    saveNow(); gBusy=false;
+    if (added.length){ render(); toast("⌚ Garmin: "+DB.garmin.status); }
+    return added;
+  } catch(e){
+    var m=String(e && e.message || e);
+    gStatus(m==="klic" ? "Garmin klíč nefunguje (vypršel nebo je špatně)"
+          : /Failed to fetch|NetworkError|Load failed/i.test(m) ? "Převaděč neodpovídá (zkontroluj adresu nebo připojení)"
+          : "Chyba synchronizace: "+m, false);
+    saveNow(); gBusy=false;
+    if (manual) toast("⌚ "+DB.garmin.status);
+    return null;
+  }
+}
+function toast(msg){
+  var t=document.getElementById("toast");
+  if (!t){ t=document.createElement("div"); t.id="toast"; document.body.appendChild(t); }
+  t.textContent=msg; t.className="show";
+  clearTimeout(toast._t); toast._t=setTimeout(function(){ t.className=""; }, 3200);
+}
+function gAgo(){
+  if (!DB.garmin || !DB.garmin.at) return "zatím nesynchronizováno";
+  var m=Math.round((Date.now()-DB.garmin.at)/60000);
+  return m<1 ? "teď" : m<60 ? "před "+m+" min" : m<1440 ? "před "+Math.round(m/60)+" h" : "před "+Math.round(m/1440)+" dny";
+}
+function sheetGarmin(){
+  var g=DB.garmin||{};
+  openSheet('<h3>⌚ Garmin</h3>'+
+    '<p class="hint">Appka si sama stáhne běhy z Garmin Connect, kdykoli ji otevřeš (nejvýš jednou za 15 minut). '+
+    'Klíč zůstává jen v tomhle telefonu a nejde do zálohy.</p>'+
+    (gOn() ? '<div class="gstat'+(g.ok?' ok':' bad')+'">'+esc(g.status||"Připojeno")+' · '+gAgo()+'</div>' : '')+
+    '<div class="field"><label>Převaděč</label><input id="gw" placeholder="https://…workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" style="text-align:left" value="'+esc(g.worker||"")+'"></div>'+
+    '<div class="field"><label>Klíč</label><input id="gk" type="password" placeholder="'+(g.key?'uložený, pro změnu vlož nový':'Personal API klíč')+'" autocomplete="off" style="text-align:left"></div>'+
+    '<button class="btn runbtn first" id="gsave" style="margin-top:14px">'+(gOn()?'Uložit a synchronizovat':'Propojit')+'</button>'+
+    (gOn() ? '<button class="btn sec" id="gsync" style="margin-top:10px">Synchronizovat teď</button>'+
+             '<button class="btn ghost" id="goff" style="color:var(--bad)">Odpojit Garmin</button>' : '')+
+    '<p style="font-size:12px;color:var(--label-3);margin:14px 2px 0;line-height:1.5">Jak propojit: návod je v repu v souboru garmin/NAVOD.md. '+
+    'Z Garminu se berou jen běhy (i pás a trail) od týdne před startem běžeckého plánu. Ručně zapsaný běh téhož dne se nahradí tím z Garminu.</p>',
+    function(sh){
+      sh.querySelector("#gsave").addEventListener("click", function(){
+        var w=sh.querySelector("#gw").value.trim(), k=sh.querySelector("#gk").value.trim();
+        if (!/^https:\/\/[^\s]+$/.test(w)){ sh.querySelector("#gw").focus(); return; }
+        DB.garmin=DB.garmin||{};
+        if (DB.garmin.worker!==w){ DB.garmin.token=null; DB.garmin.tokenExp=0; }
+        DB.garmin.worker=w;
+        if (k){ DB.garmin.key=k; DB.garmin.token=null; DB.garmin.tokenExp=0; }
+        if (!DB.garmin.key){ sh.querySelector("#gk").focus(); return; }
+        saveNow(); this.textContent="Synchronizuji…";
+        gSync(true).then(function(){ closeSheet(); render(); });
+      });
+      var sy=sh.querySelector("#gsync");
+      if (sy) sy.addEventListener("click", function(){ this.textContent="Synchronizuji…"; gSync(true).then(function(){ closeSheet(); render(); }); });
+      var off=sh.querySelector("#goff");
+      if (off) off.addEventListener("click", function(){
+        var ids=DB.garmin && DB.garmin.ids; DB.garmin={ ids:ids||{} }; saveNow(); closeSheet(); render();
+      });
+    });
+}
+
 function buildRunSession(rd){
   return [{ name:"Běh", unit:"km", sets:[], ladder:[rd.km], target:rd.km, plan:{s:1,r:rd.km,w:0},
             label:nice(rd.km)+" km · "+rd.title, hint:"🏃 "+rd.title+" · "+rd.desc, draft:{w:0,r:rd.km} }];
@@ -1875,6 +2003,7 @@ function showAutoNote(){
 setInterval(function(){ if (booted && autoCloseCheck()){ render(); showAutoNote(); } }, 30000);
 document.addEventListener("visibilitychange", function(){
   if (booted && !document.hidden && autoCloseCheck()){ render(); showAutoNote(); }
+  if (booted && !document.hidden) gSync(false);
 });
 
 function commit(feeling, sh){
@@ -2130,6 +2259,7 @@ document.addEventListener("click", function(ev){
     if (repsIn(e0) >= (e0.target||30)) queueAdvance();
   }
   else if (a==="undo"){ clearTimeout(advTimer); var e1=cur(); e1.sets.pop(); saveNow(); render(); }
+  else if (a==="garmin") sheetGarmin();
   else if (a==="km05"){
     var ek=cur(), v=r05((Number(ek.ladder[0])||0)+Number(t.dataset.d));
     ek.ladder[0]=v; ek.target=v; ek.plan.r=v; ek.draft.r=v; saveNow(); render();
@@ -2192,6 +2322,7 @@ document.addEventListener("click", function(ev){
   if (DB.fpu===undefined) DB.fpu=null;
   if (DB.comeback===undefined) DB.comeback=null;
   var runNew=false;
+  if (DB.garmin===undefined) DB.garmin={};
   if (DB.run===undefined){ DB.run={ start:today() }; runNew=true; }
   if (!DB.cal || typeof DB.cal!=="object") DB.cal={};
   if (!DB.settings.calTime) DB.settings.calTime="17:00";
@@ -2207,6 +2338,7 @@ document.addEventListener("click", function(ev){
   autoCloseCheck();
   render();
   if (DB.autoNote) showAutoNote();
+  gSync(false);
 })();
 /* iOS appku uspí bez varování, proto ukládáme při každém odchodu na pozadí. */
 document.addEventListener("visibilitychange", function(){ if (booted && document.hidden) saveNow(); });
