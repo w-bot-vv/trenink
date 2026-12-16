@@ -259,6 +259,32 @@ button.pill:active{background:var(--surface-2)}
 .hotelbtn{margin-top:10px;background:var(--surface);color:var(--label);font-weight:600;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .hotelbtn:active{background:var(--surface-2)}
+.runbtn{margin-top:10px;background:rgba(10,132,255,.2);color:#5EB0FF;font-weight:600;box-shadow:inset 0 0 0 1px rgba(10,132,255,.45)}
+.runbtn.first{margin-top:30px}
+.runbtn:active{background:rgba(10,132,255,.32)}
+.rundone{display:flex;align-items:center;justify-content:center;margin-top:10px;min-height:46px;border-radius:14px;
+  background:rgba(10,132,255,.12);color:#5EB0FF;font-size:15px;font-weight:600}
+.kmcard{margin-top:12px;background:var(--surface);border-radius:14px;padding:12px 14px}
+.kmhead{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--label-2);margin-bottom:8px}
+.kmhead b{font-size:15px;color:var(--label)}
+.kmbar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.kmbar i{display:block;height:100%;background:#0A84FF;border-radius:99px}
+.rdot{display:block;width:5px;height:5px;margin:13px auto 0;border-radius:50%}
+.rdot.p{box-shadow:inset 0 0 0 1.5px #0A84FF}
+.rdot.d{background:#0A84FF}
+.runinfo{margin-top:12px;background:rgba(10,132,255,.12);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--label-2);line-height:1.45}
+.runinfo b{display:block;color:#5EB0FF;font-size:15px;margin-bottom:2px}
+.runinfo span{display:block}
+.kmnext{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--label-2);margin:12px 4px 0}
+.kmnext span{background:var(--surface);border-radius:8px;padding:4px 8px}
+.kmnext b{color:var(--label)}
+.kmbars{display:flex;align-items:flex-end;gap:5px;height:140px}
+.kb{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.kbcol{position:relative;flex:1;width:100%}
+.kbcol i{position:absolute;left:0;right:0;bottom:0;border-radius:4px}
+.kbcol i.pl{background:var(--surface-2)}
+.kbcol i.km{background:#0A84FF;left:18%;right:18%}
+.kb span{font-size:9px;color:var(--label-3);margin-top:4px;height:12px;font-variant-numeric:tabular-nums}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -429,11 +455,17 @@ function volumeOf(w){
 }
 function repsOf(w){
   var t=0;
-  (w.exercises||[]).forEach(function(e){ (e.sets||[]).forEach(function(s){ t += Number(s.r)||0; }); });
+  (w.exercises||[]).forEach(function(e){ if (e.unit) return; (e.sets||[]).forEach(function(s){ t += Number(s.r)||0; }); });
   return t;
+}
+function kmOf(w){
+  var t=0;
+  (w.exercises||[]).forEach(function(e){ if (e.unit!=="km") return; (e.sets||[]).forEach(function(s){ t += Number(s.r)||0; }); });
+  return Math.round(t*10)/10;
 }
 /* Epleyho odhad má smysl jen do ~12 opakování; nad tím ho nepočítáme. */
 function e1rm(s){ var w=Number(s.w)||0, r=Number(s.r)||0; return (w>0 && r>0 && r<=12) ? w*(1+r/30) : 0; }
+function CW(){ return DB.workouts.filter(function(w){ return !w.run; }); }
 function sorted(){ return DB.workouts.slice().sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
 function fmtKg(n){
   if (n >= 10000) return (n/1000).toFixed(1).replace(".",",")+" t";
@@ -458,7 +490,7 @@ function okDay(k){
 }
 function stepDay(k){ return okDay(addDays(k, DB.settings.intervalDays)); }
 function nextDue(){
-  var s = sorted();
+  var s = sorted().filter(function(w){ return !w.run; });
   if (!s.length) return okDay(today());
   return stepDay(s[s.length-1].date);
 }
@@ -473,14 +505,14 @@ function weekSeries(n){
     var st=new Date(base); st.setDate(st.getDate()-i*7);
     var en=new Date(st); en.setDate(en.getDate()+6);
     var a=dk(st), b=dk(en);
-    out.push({ start:a, end:b, count: DB.workouts.filter(function(w){ return w.date>=a && w.date<=b; }).length });
+    out.push({ start:a, end:b, count: CW().filter(function(w){ return w.date>=a && w.date<=b; }).length });
   }
   return out;
 }
 function weekPlan(){
   var mon=startOfWeek(new Date()), sun=new Date(mon); sun.setDate(sun.getDate()+6);
   var a=dk(mon), b=dk(sun);
-  var done=DB.workouts.filter(function(w){ return w.date>=a && w.date<=b; }).length;
+  var done=CW().filter(function(w){ return w.date>=a && w.date<=b; }).length;
   var d=firstPlanDay();
   var rem=0;
   while (d<=b && rem<10){ rem++; d=stepDay(d); }
@@ -495,7 +527,7 @@ function weekDays(){
     var x=new Date(mon); x.setDate(x.getDate()+i);
     var k=dk(x);
     out.push({ key:k, day:x.getDate(), wd:wd[i], today:k===today(),
-               done:DB.workouts.some(function(w){ return w.date===k; }), plan:!!plan[k] });
+               done:CW().some(function(w){ return w.date===k; }), plan:!!plan[k] });
   }
   return out;
 }
@@ -511,6 +543,7 @@ function exerciseStats(){
   var map={};
   sorted().forEach(function(w){
     (w.exercises||[]).forEach(function(e){
+      if (e.unit) return;
       var best=0, vol=0, reps=0;
       (e.sets||[]).forEach(function(s){ best=Math.max(best,e1rm(s)); vol+=(Number(s.w)||0)*(Number(s.r)||0); reps+=Number(s.r)||0; });
       if (!map[e.name]) map[e.name]={ name:e.name, points:[] };
@@ -729,23 +762,24 @@ function viewToday(){
     var slots=Math.max(e.ladder ? e.ladder.length : (e.plan?e.plan.s:3), e.sets.length);
     var kg=Number(String(e.draft.w).replace(",","."))||0;
     var rp=nextReps(e);
-    var tgtMin=DB.settings.targetMinutes, pctT=Math.min(mins/tgtMin,1);
+    var isKm=e.unit==="km";
+    var tgtMin=A.run ? Math.max(15, Math.round((e.target||5)*6.5)) : DB.settings.targetMinutes, pctT=Math.min(mins/tgtMin,1);
     var doneEx=exs.filter(function(x){ return repsIn(x)>=(x.target||30); }).length;
 
     h='<div class="ghead">'+
       '<button class="pill" data-act="prev"'+(i===0?' disabled style="opacity:.35"':'')+' aria-label="Předchozí cvik">‹</button>'+
-      '<span class="mid">Cvik '+(i+1)+' z '+n+'</span>'+
+      '<span class="mid">'+(A.run ? '🏃 Běh' : 'Cvik '+(i+1)+' z '+n)+'</span>'+
       '<button class="pill" data-act="next"'+(i===n-1?' disabled style="opacity:.35"':'')+' aria-label="Další cvik">›</button>'+
       '</div>';
 
     h+='<div class="clockbox">'+
        '<div class="clockrow"><div class="clock num'+(manual?" small":(mins>=tgtMin?" over":""))+'" id="clock">'+
        (manual ? fmtShort.format(pd(A.date||today())) : mm+":"+String(ss).padStart(2,"0"))+'</div>'+
-       '<div class="clocklbl">'+(manual ? "ruční zápis · "+(A.minutes||tgtMin)+" min" : "z "+tgtMin+" minut")+'</div></div>'+
+       '<div class="clocklbl">'+(manual ? "ruční zápis · "+(A.minutes||tgtMin)+" min" : (A.run ? "odhad ~"+tgtMin+" minut" : "z "+tgtMin+" minut"))+'</div></div>'+
        (manual ? '' : '<div class="clockbar"><i id="clockbar" style="width:'+(pctT*100).toFixed(1)+'%"></i></div>')+
-       '<div class="clockrow" style="margin-top:12px"><div class="clocklbl" style="flex:1">'+
+       (A.run ? '' : '<div class="clockrow" style="margin-top:12px"><div class="clocklbl" style="flex:1">'+
          doneEx+' z '+n+' cviků hotovo</div></div>'+
-       '<div class="clockbar"><i class="green" style="width:'+(doneEx/n*100).toFixed(1)+'%"></i></div>'+
+       '<div class="clockbar"><i class="green" style="width:'+(doneEx/n*100).toFixed(1)+'%"></i></div>')+
        '</div>';
 
     h+='<div class="exname">'+esc(e.name)+'</div>';
@@ -755,20 +789,22 @@ function viewToday(){
     for (var k=0;k<slots;k++){
       var st=e.sets[k];
       var want=e.ladder ? e.ladder[k] : (e.plan?e.plan.r:"");
-      h+='<div class="dot'+(st?" on":"")+'">'+(st ? st.r : (want||""))+'</div>';
+      h+='<div class="dot'+(st?" on":"")+'">'+(st ? (isKm?nice(st.r):st.r) : (want ? (isKm?nice(want):want) : ""))+'</div>';
     }
     h+='</div>';
-    h+='<div class="repcount'+(full?" ok":"")+'"><b class="num">'+doneR+'</b> / '+tgt+' opakování</div>';
+    h+='<div class="repcount'+(full?" ok":"")+'"><b class="num">'+(isKm?nice(doneR):doneR)+'</b> / '+(isKm?nice(tgt)+' km':tgt+' opakování')+'</div>';
 
     if (full){
       h+='<div class="doneban">Hotovo ✓</div>';
       h+='<div class="quick"><button class="qbtn" data-act="log">Ještě série</button>'+
          '<button class="qbtn" data-act="undo">Zpět</button></div>';
     } else {
-      h+='<button class="btn big" data-act="log">'+rp+'×'+(kg?'  ·  '+nice(kg)+' kg':'')+'</button>';
+      h+='<button class="btn big" data-act="log">'+(isKm ? 'Doběhnuto · '+nice(rp)+' km' : rp+'×'+(kg?'  ·  '+nice(kg)+' kg':''))+'</button>';
       h+='<div class="quick">'+
-         '<button class="qbtn" data-act="rep" data-d="-1">− opak.</button>'+
-         '<button class="qbtn" data-act="rep" data-d="1">+ opak.</button>'+
+         (isKm ? '<button class="qbtn" data-act="km05" data-d="-0.5">− 0,5 km</button>'+
+                 '<button class="qbtn" data-act="km05" data-d="0.5">+ 0,5 km</button>'
+               : '<button class="qbtn" data-act="rep" data-d="-1">− opak.</button>'+
+                 '<button class="qbtn" data-act="rep" data-d="1">+ opak.</button>')+
          (e.sets.length?'<button class="qbtn" data-act="undo">Zpět</button>':'')+
          '</div>';
       if (kg) h+='<div class="quick"><button class="qbtn sm2" data-act="kg" data-d="-2.5">− 2,5 kg</button>'+
@@ -781,7 +817,7 @@ function viewToday(){
       h+='<button class="row'+(j===i?" cur":"")+'" data-act="jump" data-i="'+j+'">'+
         '<span class="tick'+(ok?" on":"")+'">'+(ok?"✓":"")+'</span>'+
         '<div class="g"><div class="t">'+esc(x.name)+'</div></div>'+
-        '<div class="v">'+dr+'/'+t2+'</div></button>';
+        '<div class="v">'+(x.unit==="km"?nice(dr)+'/'+nice(t2)+' km':dr+'/'+t2)+'</div></button>';
     });
     h+='</div></div>';
     h+='<button class="btn sec" style="margin-top:14px" data-act="finish">Uložit trénink</button>';
@@ -796,14 +832,14 @@ function viewToday(){
   h+='<div class="week">';
   wdays.forEach(function(x){
     var cls=x.done ? "done" : x.plan ? "plan" : "";
-    var w0=DB.workouts.filter(function(y){ return y.date===x.key; })[0];
+    var w0=CW().filter(function(y){ return y.date===x.key; })[0];
     var badge=0;
     if (w0 && w0.chg) badge=w0.chg;
     else if (x.plan && !hinted && hint){ badge=hint; hinted=true; }
     h+='<button class="wd'+(x.today?" now":"")+'" data-act="day" data-k="'+x.key+'">'+
        '<span>'+x.wd+'</span><div class="wc '+cls+(DB.cal[x.key]&&!x.done?" incal":"")+'">'+(x.done?"✓":x.day)+
        (badge?'<i class="wbadge '+(badge>0?"up":"down")+'">'+(badge>0?"⬆":"⬇")+'</i>':'')+
-       '</div></button>';
+       '</div>'+(runDoneOn(x.key).length ? '<em class="rdot d"></em>' : runDay(x.key) ? '<em class="rdot p"></em>' : '<em class="rdot"></em>')+'</button>';
   });
   h+='</div>';
   h+='<div class="seg" role="tablist">'+
@@ -816,14 +852,25 @@ function viewToday(){
     });
     h+='<span>trénink '+(DB.comeback.step+1)+' z '+COMEBACK_STEPS.length+' · '+Math.round(cbPct()*100)+' % opakování</span></div>';
   }
-  var doneToday=DB.workouts.some(function(w){ return w.date===today(); });
+  var doneToday=CW().some(function(w){ return w.date===today(); });
   var planToday=wdays.some(function(x){ return x.today && x.plan; });
+  var rdT=runDay(today()), rdDone=runDoneOn(today());
   h+= doneToday
     ? '<div class="donetoday"><span class="tick on">✓</span> Dnes splněno</div>'
     : planToday
       ? '<button class="btn" style="margin-top:30px" data-act="start">Začít trénink</button>'+
         '<button class="btn hotelbtn" data-act="hotel">🏨 Hotel · trénink bez vybavení</button>'
-      : '<div class="dayoff">Day off</div>';
+      : (rdT && !rdDone.length) ? '' : '<div class="dayoff">Day off</div>';
+  if (rdDone.length)
+    h+='<div class="rundone">🏃 Běh splněn · '+nice(rdDone.reduce(function(t,w){ return t+(w.km||kmOf(w)); },0))+' km</div>';
+  else if (rdT)
+    h+='<button class="btn runbtn'+((planToday&&!doneToday)?'':' first')+'" data-act="run">🏃 Běh · '+nice(rdT.km)+' km · '+rdT.title.toLowerCase()+'</button>';
+  if (DB.run){
+    var rw=runWeek(today()), pc=rw.plan ? Math.min(rw.done/rw.plan,1) : 0;
+    h+='<div class="kmcard"><div class="kmhead"><span>Běh tento týden'+(rw.deload?' · odlehčený':'')+'</span>'+
+       '<b class="num">'+nice(rw.done)+' / '+nice(rw.plan)+' km</b></div>'+
+       '<div class="kmbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div></div>';
+  }
   h+='<button class="btn link" data-act="manual">Nahrát manuálně</button>';
   return h;
 }
@@ -884,6 +931,10 @@ function progressExplainer(){
           'a po pěti trénincích se celý žebřík zvedne o jedno. Tvoje odpověď po tréninku na něj nemá vliv.'
         : 'Shyby teď jedou běžný žebřík podle kreditu. V Plánu si můžeš zapnout program Fighter Pull-Up: zadáš maximum '+
           'a appka pak vede pět sérií v klesajícím žebříku, který se sám zvedá.'))+
+    item('Běh pro HYROX',
+      'Pět běhů týdně: pondělí, úterý, pátek lehce, čtvrtek klíčový trénink (kilometrovky, tempo nebo HYROX běh s dřepy) a v neděli dlouhý. '+
+      'Středa a sobota volno. Začíná se na 12 km týdně a přidává se asi 2 km, každý 4. týden je odlehčený. Když v týdnu naběháš méně než 70 % plánu, '+
+      'zopakuje se. Strop je 42 km, protože ve všední den běháš nejvýš 45 minut a v neděli 90. Běh neposouvá Classic úrovně a Classic rozvrh se kvůli němu nemění.')+
     item('Hotel',
       'Na cestách spustíš pod „Začít trénink“ hotelový trénink: osm cviků bez vybavení na stejné partie jako doma, 3×10 na každý. '+
       'Stačí postel, židle a ručník. Počítá se do historie a statistik, ale úrovně, kredit ani shyby neposouvá.')+
@@ -898,6 +949,27 @@ function progressExplainer(){
       'V Plánu má každý cvik proužek postupu. V týdnu na hlavní stránce ukazují šipky ⬆ ⬇ tréninky, kdy se obtížnost změnila nebo změní. '+
       'Po uložení tréninku ti appka rovnou napíše, co se posunulo. Úroveň si můžeš kdykoli přepnout i ručně.')+
   '</div>';
+  return h;
+}
+
+function kmChart(){
+  if (!DB.workouts.some(function(w){ return w.run; })) return '';
+  var base=startOfWeek(new Date()), rows=[], max=1;
+  for (var i=11;i>=0;i--){
+    var st=new Date(base); st.setDate(st.getDate()-i*7);
+    var a=dk(st), km=runLogged(a, addDays(a,6)), pl=DB.run && a>=mondayOf(DB.run.start) ? runWeek(a).plan : 0;
+    rows.push({ a:a, km:km, pl:pl }); max=Math.max(max, km, pl);
+  }
+  var h='<h2>🏃 Kilometry po týdnech</h2><div class="card"><div class="kmbars">';
+  rows.forEach(function(r){
+    h+='<div class="kb"><div class="kbcol">'+
+       (r.pl?'<i class="pl" style="height:'+(r.pl/max*100).toFixed(1)+'%"></i>':'')+
+       '<i class="km" style="height:'+(r.km/max*100).toFixed(1)+'%"></i></div>'+
+       '<span>'+(r.km?nice(r.km):'')+'</span></div>';
+  });
+  var tot=rows.reduce(function(t,r){ return t+r.km; },0);
+  h+='</div><div class="legend"><span><i style="background:#5EB0FF"></i>naběháno</span><span><i style="background:var(--surface-2)"></i>plán</span>'+
+     '<span>12 týdnů: '+nice(Math.round(tot*10)/10)+' km</span></div></div>';
   return h;
 }
 
@@ -987,12 +1059,36 @@ function viewStats(){
     });
     h+='</div><p style="font-size:12px;color:var(--label-3);margin-top:10px;line-height:1.5">Odhad maxima počítá Epleyho vzorec (váha × (1 + opakování ÷ 30)) a bere jen série do 12 opakování — nad nimi přestávají být tyhle vzorce spolehlivé. U cviků s vlastní vahou a u delších sérií se místo odhadu ukazuje objem poslední série.</p>';
   }
+  h+=kmChart();
   h+=progressExplainer();
+  return h;
+}
+
+function runPlanHtml(){
+  if (!DB.run) return '';
+  var rw=runWeek(today()), h='<h2>🏃 Běh</h2>';
+  h+='<div class="card cbcard" style="box-shadow:inset 0 0 0 1px rgba(10,132,255,.3)">Týden '+(rw.i+1)+' běžeckého plánu · cíl <b style="color:#5EB0FF">'+nice(rw.plan)+' km</b>'+
+     (rw.deload?' · odlehčený týden':'')+'. Naběháno '+nice(rw.done)+' km.</div>';
+  h+='<div class="list">';
+  rw.days.forEach(function(d){
+    var done=runDoneOn(d.k), ok=done.length>0;
+    h+='<div class="row"><span class="tick'+(ok?" on":"")+'">'+(ok?"✓":"")+'</span><div class="g"><div class="t">'+
+       cap(["neděle","pondělí","úterý","středa","čtvrtek","pátek","sobota"][pd(d.k).getDay()])+' · '+esc(d.title)+'</div>'+
+       '<div class="s">'+esc(d.desc)+'</div></div><div class="v">'+nice(d.km)+' km</div></div>';
+  });
+  h+='</div>';
+  var nx=[]; for (var j=1;j<=4;j++){ var ii=rw.i+j; nx.push('<span><b>'+runT(ii)+'</b>'+(runDeload(ii)?' ↓':'')+'</span>'); }
+  h+='<div class="kmnext">Další týdny (km): '+nx.join('')+'</div>';
+  h+='<p style="font-size:13px;color:var(--label-3);margin:10px 4px 0;line-height:1.5">Objem roste asi o 2 km týdně, každý 4. týden je odlehčený (↓). '+
+     'Do dalšího týdne postoupíš, když naběháš aspoň 70 % plánu, jinak se týden zopakuje. Strop je 42 km: '+
+     RUN_MAX_EASY+' km ve všední den a '+RUN_MAX_LONG+' km v neděli.</p>';
   return h;
 }
 
 function viewPlan(){
   var h='<h1>Plán</h1><p class="sub">8 cviků, 30 opakování každý · '+DB.settings.targetMinutes+' minut každý '+DB.settings.intervalDays+'. den · ve středu volno</p>';
+  h+=runPlanHtml();
+  if (DB.run) h+='<h2>💪 Classic</h2>';
   h+='<div class="card" style="margin-bottom:20px"><div style="font-size:15px;line-height:1.55;color:var(--label-2)">'+
      'Počet opakování zůstává na 30. Posouvá se to, jak je rozdělíš — méně sérií je těžší. Až i to jde snadno, přidá se zátěž a série se vrátí zpátky nahoru.'+
      '</div><div style="font-size:15px;line-height:1.55;margin-top:12px">'+
@@ -1103,7 +1199,8 @@ function viewHistory(){
     }
     var v=volumeOf(w);
     h+='<button class="row" data-act="open" data-id="'+w.id+'"><div class="g"><div class="t">'+cap(fmtLong.format(pd(w.date)))+'</div>'+
-      '<div class="s">'+(w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování'+
+      '<div class="s">'+(w.run ? '🏃 Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'
+        : (w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování')+
       (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+(w.hotel?' · 🏨 hotel':'')+'</div></div>'+
       '<div class="v">'+(v?fmtKg(v):"")+'</div>'+
       '<svg class="chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg></button>';
@@ -1175,6 +1272,81 @@ function sheetHotel(){
       });
       sh.querySelector("#hno").addEventListener("click", closeSheet);
     });
+}
+
+/* ============ Běh (HYROX) ============
+   Pět běhů týdně: po, út, čt, pá lehce a v neděli dlouhý. Středa a sobota volno.
+   Objem roste zhruba o 2 km týdně, každý 4. týden je odlehčený. Týden se posune
+   dál jen tehdy, když jsi v tom předchozím naběhal aspoň 70 % plánu – jinak se
+   zopakuje. Ve všední dny nejvýš 7 km (~45 min), v neděli nejvýš 14 km (~90 min),
+   proto plán končí na ~42 km. Od 5. týdne je čtvrtek klíčový trénink. */
+var RUN_WEEKS=[12,14,16,13,18,20,22,18,24,26,28,23,30,32,34,28,36,38,40,33,42,42,42,35];
+var RUN_DOW={1:"easy",2:"easy",4:"key",5:"easy",0:"long"};
+var RUN_MAX_EASY=7, RUN_MAX_LONG=14, RUN_PASS=0.7;
+function r05(x){ return Math.max(0.5, Math.round(x*2)/2); }
+function runT(i){ var L=RUN_WEEKS.length; return i<L ? RUN_WEEKS[i] : RUN_WEEKS[L-4+((i-L)%4)]; }
+function runDeload(i){ return (i+1)%4===0; }
+function mondayOf(k){ return dk(startOfWeek(pd(k))); }
+function runDayPlan(i, k){
+  var type=RUN_DOW[pd(k).getDay()];
+  if (!type) return null;
+  var T=runT(i), lng=Math.min(RUN_MAX_LONG, r05(T*0.3)), easy=Math.min(RUN_MAX_EASY, r05((T-lng)/4));
+  var km = type==="long" ? lng : easy;
+  if (cbOn()) km=r05(km*cbPct());
+  var title, desc;
+  if (type==="long"){ title="Dlouhý běh"; desc="pomalu, tak abys celou dobu zvládl mluvit"; }
+  else if (type==="key" && i>=4 && !runDeload(i)){
+    var v=i%3, n;
+    if (v===0){ n=Math.max(2, Math.min(6, Math.floor(km-2)));
+      title="Kilometrovky"; desc="1 km rozklus, "+n+"× 1 km v tempu závodu, mezi nimi 2 min klus, zbytek výklus"; }
+    else if (v===1){ n=Math.max(1, r05(km-2.5));
+      title="Tempo"; desc="1,5 km lehce, "+nice(n)+" km svižně (dýcháš ztěžka, ale vydržíš), 1 km výklus"; }
+    else { n=Math.max(2, Math.min(5, Math.floor(km-1)));
+      title="HYROX běh"; desc="1 km rozklus, pak "+n+"× (1 km v tempu závodu + hned 15 dřepů s výskokem), bez pauzy"; }
+  }
+  else { title="Lehký běh"; desc="konverzační tempo, klidně pomaleji, než si myslíš"; }
+  return { k:k, type:type, km:km, title:title, desc:desc };
+}
+function runWeekDays(i, mon){
+  var out=[];
+  for (var j=0;j<7;j++){
+    var k=addDays(mon,j);
+    if (!DB.run || k<DB.run.start) continue;
+    var d=runDayPlan(i,k); if (d) out.push(d);
+  }
+  return out;
+}
+function runLogged(a,b){
+  return Math.round(DB.workouts.filter(function(w){ return w.run && w.date>=a && w.date<=b; })
+    .reduce(function(t,w){ return t+(w.km||kmOf(w)); },0)*10)/10;
+}
+function runWeekIdx(k){
+  if (!DB.run) return 0;
+  var target=mondayOf(k), m=mondayOf(DB.run.start), i=0, g=0;
+  while (m<target && g++<300){
+    var plan=runWeekDays(i,m).reduce(function(t,d){ return t+d.km; },0);
+    if (!plan || runLogged(m, addDays(m,6)) >= RUN_PASS*plan) i++;
+    m=addDays(m,7);
+  }
+  return i;
+}
+function runWeek(k){
+  var mon=mondayOf(k), i=runWeekIdx(k), days=runWeekDays(i,mon);
+  var plan=Math.round(days.reduce(function(t,d){ return t+d.km; },0)*10)/10;
+  return { i:i, mon:mon, days:days, plan:plan, done:runLogged(mon, addDays(mon,6)), deload:runDeload(i) };
+}
+function runDay(k){
+  if (!DB.run || k<DB.run.start) return null;
+  return runWeek(k).days.filter(function(d){ return d.k===k; })[0]||null;
+}
+function runDoneOn(k){ return DB.workouts.filter(function(w){ return w.run && w.date===k; }); }
+function buildRunSession(rd){
+  return [{ name:"Běh", unit:"km", sets:[], ladder:[rd.km], target:rd.km, plan:{s:1,r:rd.km,w:0},
+            label:nice(rd.km)+" km · "+rd.title, hint:"🏃 "+rd.title+" · "+rd.desc, draft:{w:0,r:rd.km} }];
+}
+function startRun(rd){
+  DB.active={ startedAt:Date.now(), manual:false, run:true, runType:rd.type, idx:0, exercises:buildRunSession(rd) };
+  saveNow(); closeSheet(); tab="today"; render(); scrollTop();
 }
 
 function buildSession(){
@@ -1331,7 +1503,7 @@ document.getElementById("notesbtn").addEventListener("click", sheetNotes);
 function backupBlob(){
   return JSON.stringify({ v:DB.v, workouts:DB.workouts, levels:DB.levels,
                           lvlAge:DB.lvlAge, credit:DB.credit, feel:DB.feel,
-                          sinceChange:DB.sinceChange, settings:DB.settings, notes:DB.notes, fpu:DB.fpu, cal:DB.cal, comeback:DB.comeback,
+                          sinceChange:DB.sinceChange, settings:DB.settings, notes:DB.notes, fpu:DB.fpu, cal:DB.cal, comeback:DB.comeback, run:DB.run,
                           savedAt:new Date().toISOString() });
 }
 function applyBackup(o){
@@ -1339,7 +1511,7 @@ function applyBackup(o){
   DB.workouts=o.workouts;
   DB.levels=o.levels||{}; DB.lvlAge=o.lvlAge||{}; DB.credit=o.credit||{};
   DB.feel=o.feel||null; DB.sinceChange=o.sinceChange||0;
-  DB.notes=Array.isArray(o.notes)?o.notes:[]; DB.fpu=o.fpu||null; DB.cal=o.cal||{}; DB.comeback=o.comeback||null;
+  DB.notes=Array.isArray(o.notes)?o.notes:[]; DB.fpu=o.fpu||null; DB.cal=o.cal||{}; DB.comeback=o.comeback||null; DB.run=o.run||DB.run||{ start:today() };
   if (o.settings) DB.settings=Object.assign(DB.settings, o.settings);
   DB.active=null; DB.backupAt=DB.workouts.length;
   return true;
@@ -1542,7 +1714,7 @@ function sheetManual(){
   function dayChips(){
     var out='';
     for (var i=6;i>=0;i--){
-      var k=addDays(today(), -i), has=DB.workouts.some(function(w){ return w.date===k; });
+      var k=addDays(today(), -i), has=CW().some(function(w){ return w.date===k; });
       var lbl = i===0 ? "Dnes" : i===1 ? "Včera" : ["ne","po","út","st","čt","pá","so"][pd(k).getDay()]+" "+fmtShort.format(pd(k));
       out+='<button class="mchip'+(has?" has":"")+(k===sel?" on":"")+'" data-k="'+k+'">'+lbl+(has?" ✓":"")+'</button>';
     }
@@ -1557,6 +1729,8 @@ function sheetManual(){
       '<div class="field"><label>Délka</label><input id="mmin" inputmode="numeric" value="'+DB.settings.targetMinutes+'"><span style="color:var(--label-2);font-size:15px">min</span></div>'+
       '<button class="btn" id="mquick" style="margin-top:14px"'+(sel?'':' disabled')+'>'+
         (sel ? 'Uložit trénink · '+cap(fmtLong.format(pd(sel))) : 'Nejdřív vyber den')+'</button>'+
+      '<div class="field" style="margin-top:18px"><label>🏃 Běh</label><input id="mkm" inputmode="decimal" placeholder="0"><span style="color:var(--label-2);font-size:15px">km</span></div>'+
+      '<button class="btn runbtn first" id="mrun"'+(sel?'':' disabled')+'>'+(sel ? 'Uložit běh · '+cap(fmtLong.format(pd(sel))) : 'Nejdřív vyber den')+'</button>'+
       '<button class="btn link" id="mgo" style="margin-top:6px">Zapsat série po cvicích</button>'+
       '<button class="btn ghost" id="mclose">Hotovo</button>';
   }
@@ -1572,6 +1746,14 @@ function sheetManual(){
     sh.querySelector("#mquick").addEventListener("click", function(){
       if (!sel) return;
       storeWorkout("mid", sel, minutes(), fullPlanSession(), { quick:true });
+      saveNow(); lastSaved=sel; sel=null; redraw(); render();
+    });
+    sh.querySelector("#mrun").addEventListener("click", function(){
+      if (!sel) return;
+      var km=parseFloat(String(sh.querySelector("#mkm").value).replace(",","."));
+      if (!(km>0 && km<200)){ sh.querySelector("#mkm").focus(); return; }
+      km=Math.round(km*10)/10;
+      storeWorkout("mid", sel, Math.round(km*6.5), [{ name:"Běh", unit:"km", sets:[{w:0,r:km}] }], { run:true, km:km, quick:true });
       saveNow(); lastSaved=sel; sel=null; redraw(); render();
     });
     sh.querySelector("#mgo").addEventListener("click", function(){
@@ -1625,8 +1807,10 @@ function allReps(){
 function storeWorkout(feeling, date, minutes, session, extra){
   var changes=[], cb=null, cbp=cbOn() ? cbPct() : 0;
   lastCb=null;
-  var hotel=!!(extra && extra.hotel);
-  if (cbp){
+  var hotel=!!(extra && extra.hotel), runw=!!(extra && extra.run);
+  if (runw){
+    /* běh má vlastní plán: neposouvá Classic úrovně, shyby ani comeback */
+  } else if (cbp){
     cb=cbAfterSave(feeling);
   } else if (!hotel){
     changes=autoAdjust(feeling, session);
@@ -1634,7 +1818,7 @@ function storeWorkout(feeling, date, minutes, session, extra){
   }
   var w={ id:"w"+Date.now()+Math.floor(Math.random()*1000), date:date, minutes:minutes, feel:feeling,
           chg:(changes[0]?changes[0].dir:0), cb:cbp||undefined,
-          exercises:session.map(function(e){ return { name:e.name, sets:e.sets }; }) };
+          exercises:session.map(function(e){ var o={ name:e.name, sets:e.sets }; if (e.unit) o.unit=e.unit; return o; }) };
   if (extra) for (var k in extra) w[k]=extra[k];
   DB.workouts.push(w);
   return changes;
@@ -1655,7 +1839,7 @@ var AUTO_CLOSE_MIN = 45;
 function autoCloseCheck(){
   var A=DB.active;
   if (!A || A.manual) return false;
-  if (Date.now()-A.startedAt < AUTO_CLOSE_MIN*60000) return false;
+  if (Date.now()-A.startedAt < (A.run ? 150 : AUTO_CLOSE_MIN)*60000) return false;
   if (document.querySelector("#sheet .feel")) return false;   /* právě odpovídáš, jak to šlo */
   var session=(A.exercises||[]).filter(function(e){ return e.sets.length; });
   var day=dk(new Date(A.startedAt));
@@ -1666,8 +1850,9 @@ function autoCloseCheck(){
   } else {
     /* délka = do poslední zapsané série, jinak strop 45 minut */
     var mins = A.lastAt ? Math.round((A.lastAt-A.startedAt)/60000) : AUTO_CLOSE_MIN;
-    mins = Math.max(1, Math.min(AUTO_CLOSE_MIN, mins));
-    var ch=storeWorkout("mid", day, mins, session, A.hotel ? { auto:true, hotel:true } : { auto:true });
+    mins = Math.max(1, Math.min(A.run ? 150 : AUTO_CLOSE_MIN, mins));
+    var ch=storeWorkout("mid", day, mins, session,
+      A.run ? { auto:true, run:true, km:kmOf({exercises:session}), rtype:A.runType } : A.hotel ? { auto:true, hotel:true } : { auto:true });
     DB.active=null;
     DB.autoNote={ date:day, minutes:mins, changes:ch };
   }
@@ -1700,8 +1885,9 @@ function commit(feeling, sh){
   if (isNaN(m)||m<1) m = DB.active.manual ? (DB.active.minutes||DB.settings.targetMinutes)
                      : Math.max(1, Math.round((Date.now()-DB.active.startedAt)/60000));
   var session=(DB.active.exercises||[]).filter(function(e){ return e.sets.length; });
-  var wasHotel=!!DB.active.hotel;
-  var changes=storeWorkout(feeling, date, m, session, wasHotel ? { hotel:true } : null);
+  var wasHotel=!!DB.active.hotel, wasRun=!!DB.active.run;
+  var changes=storeWorkout(feeling, date, m, session,
+    wasRun ? { run:true, km:kmOf({exercises:session}), rtype:DB.active.runType } : wasHotel ? { hotel:true } : null);
   DB.active=null; clearInterval(tick); clearTimeout(advTimer); save();
 
   var body = changes.length
@@ -1714,6 +1900,8 @@ function commit(feeling, sh){
         ? (lastCb.done ? "Comeback je za tebou. Od dalšího tréninku jedeš zase Classic na plné úrovni."
           : lastCb.stay ? "Comeback zůstává na "+Math.round(lastCb.pct*100)+" %. Další krok přijde, až to půjde líp."
           : "Comeback: další trénink na "+Math.round(lastCb.next*100)+" %.")
+        : wasRun
+        ? (function(){ var rw=runWeek(date); return "Běh zapsaný. Tento týden máš "+nice(rw.done)+" z "+nice(rw.plan)+" km."; })()
         : wasHotel
         ? "Hotelový trénink je zapsaný. Úrovně a kredit se nemění, doma navážeš tam, kde jsi skončil."
         : feeling==="hard"
@@ -1734,7 +1922,7 @@ function commit(feeling, sh){
    události v Google Kalendáři, ty ji jen potvrdíš. */
 function nextTrainingDay(){
   var d=firstPlanDay();
-  if (d===today() && DB.workouts.some(function(w){ return w.date===today(); })) d=stepDay(today());
+  if (d===today() && CW().some(function(w){ return w.date===today(); })) d=stepDay(today());
   return d;
 }
 function calStamp(k, hhmm, plusMin){
@@ -1822,19 +2010,33 @@ function sheetMode(m){
   }
 }
 
+function runInfo(k){
+  var rd=runDay(k), done=runDoneOn(k);
+  if (done.length) return '<div class="runinfo">🏃 Běh: '+nice(done.reduce(function(t,w){ return t+(w.km||kmOf(w)); },0))+' km ✓</div>';
+  if (!rd) return '';
+  return '<div class="runinfo"><b>🏃 '+esc(rd.title)+' · '+nice(rd.km)+' km</b><span>'+esc(rd.desc)+'</span></div>';
+}
 function sheetDay(k){
-  var w=DB.workouts.filter(function(x){ return x.date===k; })[0];
+  var w=CW().filter(function(x){ return x.date===k; })[0];
   if (w) return sheetWorkout(w.id);
+  var wr=runDoneOn(k)[0];
 
   var d=diffDays(today(), k);
   var when = d===0 ? "dnes" : d===1 ? "zítra" : d>1 ? "za "+nPl(d,"den","dny","dní") : "před "+Math.abs(d)+" dny";
   var planned = weekDays().filter(function(x){ return x.key===k; })[0];
 
   if (!planned || !planned.plan){
+    var ri=runInfo(k), rdk=runDay(k);
+    if (!ri && wr) return sheetWorkout(wr.id);
     return openSheet('<h3>'+cap(fmtLong.format(pd(k)))+'</h3>'+
-      '<p class="hint">Volno — '+when+' nemáš trénink v plánu.</p>'+
-      '<button class="btn sec" id="ok">Zavřít</button>',
-      function(sh){ sh.querySelector("#ok").addEventListener("click", closeSheet); });
+      (ri ? '<p class="hint">Classic '+when+' ne, jen běh.</p>'+ri
+          : '<p class="hint">Volno — '+when+' nemáš trénink v plánu.</p>')+
+      ((rdk && d===0 && !DB.active && !runDoneOn(k).length) ? '<button class="btn runbtn first" id="rgo">Začít běh</button>' : '')+
+      '<button class="btn sec" id="ok" style="margin-top:12px">Zavřít</button>',
+      function(sh){
+        sh.querySelector("#ok").addEventListener("click", closeSheet);
+        var rg=sh.querySelector("#rgo"); if (rg) rg.addEventListener("click", function(){ startRun(rdk); });
+      });
   }
 
   var totS=0, totR=0;
@@ -1847,7 +2049,7 @@ function sheetDay(k){
 
   openSheet('<h3>'+cap(fmtLong.format(pd(k)))+'</h3>'+
     '<p class="hint">Co tě '+when+' čeká · '+(cbOn()?cbTag()+' · ':'')+totS+' sérií · '+totR+' opakování</p>'+
-    '<div class="list">'+rows+'</div>'+
+    '<div class="list">'+rows+'</div>'+runInfo(k)+
     (d===0 && !DB.active ? '<button class="btn" id="go" style="margin-top:16px">Začít trénink</button>' : '')+
     (d>=0 ? calBlock(k) : '')+
     '<button class="btn ghost" id="ok">Zavřít</button>',
@@ -1869,6 +2071,19 @@ function sheetWorkout(id){
     return '<div class="row"><div class="g"><div class="t">'+esc(e.name)+'</div><div class="s">'+
       e.sets.map(function(s){ return (Number(s.w)?nice(s.w)+" kg × ":"")+s.r; }).join("  ·  ")+'</div></div></div>';
   }).join("");
+  if (w.run){
+    return openSheet('<h3>'+cap(fmtLong.format(pd(w.date)))+'</h3>'+
+      '<p class="hint">🏃 Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'+
+      (w.feel?' · '+({easy:"lehké",mid:"akorát",hard:"těžké"}[w.feel]||""):'')+'</p>'+
+      '<button class="btn danger" id="del" style="margin-top:8px">Smazat běh</button>'+
+      '<button class="btn ghost" id="ok">Zavřít</button>',
+      function(sh){
+        sh.querySelector("#ok").addEventListener("click", closeSheet);
+        sh.querySelector("#del").addEventListener("click", function(){
+          DB.workouts=DB.workouts.filter(function(x){ return x.id!==w.id; }); saveNow(); closeSheet(); render();
+        });
+      });
+  }
   openSheet(
     '<h3>'+cap(fmtLong.format(pd(w.date)))+'</h3>'+
     '<p class="hint">'+(w.minutes||0)+' min · '+repsOf(w)+' opakování'+
@@ -1915,6 +2130,14 @@ document.addEventListener("click", function(ev){
     if (repsIn(e0) >= (e0.target||30)) queueAdvance();
   }
   else if (a==="undo"){ clearTimeout(advTimer); var e1=cur(); e1.sets.pop(); saveNow(); render(); }
+  else if (a==="km05"){
+    var ek=cur(), v=r05((Number(ek.ladder[0])||0)+Number(t.dataset.d));
+    ek.ladder[0]=v; ek.target=v; ek.plan.r=v; ek.draft.r=v; saveNow(); render();
+  }
+  else if (a==="run"){
+    var rd=runDay(today()); if (!rd || runDoneOn(today()).length) return;
+    startRun(rd);
+  }
   else if (a==="rep"){
     var e2=cur(), d=parseInt(t.dataset.d,10);
     e2.draft.r=Math.max(1, (parseInt(e2.draft.r,10)||1)+d);
@@ -1968,6 +2191,8 @@ document.addEventListener("click", function(ev){
   if (!Array.isArray(DB.notes)) DB.notes=[];
   if (DB.fpu===undefined) DB.fpu=null;
   if (DB.comeback===undefined) DB.comeback=null;
+  var runNew=false;
+  if (DB.run===undefined){ DB.run={ start:today() }; runNew=true; }
   if (!DB.cal || typeof DB.cal!=="object") DB.cal={};
   if (!DB.settings.calTime) DB.settings.calTime="17:00";
   if (!DB.mig3){
@@ -1978,6 +2203,7 @@ document.addEventListener("click", function(ev){
   if (DB.active && !(DB.active.exercises||[]).length) DB.active.exercises=buildSession();
   if (DB.active && DB.active.idx==null) DB.active.idx=0;
   booted=true;
+  if (runNew) saveNow();   /* začátek běžeckého plánu se musí uložit hned */
   autoCloseCheck();
   render();
   if (DB.autoNote) showAutoNote();
