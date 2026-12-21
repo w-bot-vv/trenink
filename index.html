@@ -949,7 +949,7 @@ function progressExplainer(){
       'Středa a sobota volno. Začíná se na 12 km týdně a přidává se asi 2 km, každý 4. týden je odlehčený. Když v týdnu naběháš méně než 70 % plánu, '+
       'zopakuje se. Strop je 42 km, protože ve všední den běháš nejvýš 45 minut a v neděli 90. Běh neposouvá Classic úrovně a Classic rozvrh se kvůli němu nemění.')+
     item('Hotel',
-      'Na cestách spustíš pod „Začít trénink“ hotelový trénink: osm cviků bez vybavení na stejné partie jako doma, 3×10 na každý. '+
+      'Na cestách spustíš pod „Začít trénink“ hotelový trénink: šest cviků bez vybavení, 3×10 na každý. '+
       'Stačí postel, židle a ručník. Počítá se do historie a statistik, ale úrovně, kredit ani shyby neposouvá.')+
     item('Comeback po nemoci',
       'Na hlavní stránce přepneš z Classic na Comeback. Cviky, série i váhy zůstanou, jen opakování v sérii spadnou na 50 % '+
@@ -1250,17 +1250,15 @@ function cbAfterSave(feeling){
 }
 
 /* ============ Hotel ============
-   Trénink bez vybavení na cesty: stejných 8 svalových partií, 3×10 na cvik.
+   Trénink bez vybavení na cesty: 6 cviků, 3×10 na cvik.
    Stačí postel, židle a ručník. Úrovně, kredit ani shyby se neposouvají,
    comeback (pokud běží) ano — opakování se krátí stejně jako doma. */
 var HOTEL=[
   { n:"Kliky",                t:"tělo rovné, hrudník až k zemi" },
   { n:"Široké kliky",         t:"ruce široko, místo bench pressu" },
-  { n:"Superman",             t:"na břiše zvedni ruce i nohy, 2 s nahoře · místo shybů" },
   { n:"Dipy o postel",        t:"ruce na hraně postele nebo židle, kolena pokrčená" },
   { n:"Sed-leh",              t:"bez zátěže, pomalu dolů" },
   { n:"Zdvihy nohou vleže",   t:"ruce pod zadek, bedra přitisknutá k zemi" },
-  { n:"Biceps s ručníkem",    t:"ručník pod chodidlem, táhni proti noze, 3 s nahoru" },
   { n:"Výpady vzad",          t:"střídavě nohy, potichu kvůli sousedům" }
 ];
 function buildHotelSession(){
