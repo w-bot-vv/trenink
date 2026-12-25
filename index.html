@@ -306,6 +306,54 @@ button.pill:active{background:var(--surface-2)}
 .ck.r.on{background:#0A84FF;color:#fff}
 .weeklegend{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--label-3)}
 .weeklegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+/* ---------- hlavní stránka (v19) ---------- */
+.hhead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0}
+.hdate{font-size:15px;color:var(--label-2);font-weight:500}
+.more{position:relative;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--label-2);margin-right:-8px}
+.more svg{width:22px;height:22px}
+.more:active{background:var(--surface)}
+.more i{position:absolute;top:9px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.hring{position:relative;width:min(60vw,228px);aspect-ratio:1;margin:34px auto 0}
+.hring svg{transform:rotate(-90deg);width:100%;height:100%;display:block}
+.hring .track{stroke:var(--surface)}
+.hring .bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)}
+.hmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:0 26px}
+.hk{font-size:12px;color:var(--label-3);letter-spacing:.3px}
+.ht{font-size:38px;font-weight:600;letter-spacing:-1px;line-height:1.05}
+.ht.ok{color:var(--good)}
+.hmid span.b{font-size:13px;color:#5EB0FF}
+.hmid span.ok{font-size:13px;color:var(--good)}
+.hmid > span:not(.hk):not(.ht):not(.b):not(.ok):not(.hw){font-size:13px;color:var(--label-2)}
+.hw{font-size:11px;color:var(--label-3);margin-top:6px;font-weight:500}
+.hweek{display:grid;grid-template-columns:repeat(7,1fr);margin-top:34px}
+.hd{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:12px}
+.hd:active{background:var(--surface)}
+.hd span{position:relative;font-size:13px;color:var(--label-2)}
+.hd.now span{color:var(--label);font-weight:600}
+.hd.off span{color:var(--label-3)}
+.hd span b{position:absolute;left:100%;top:-3px;margin-left:1px;font-size:10px;color:var(--accent)}
+.hd span b.dn{color:var(--label-3)}
+.hdots{display:flex;gap:4px;height:6px;margin-top:9px}
+.hdots i{width:6px;height:6px;border-radius:50%;box-sizing:border-box}
+.hdots i.g{box-shadow:inset 0 0 0 1.3px var(--accent)}
+.hdots i.g.on{background:var(--accent)}
+.hdots i.r{box-shadow:inset 0 0 0 1.3px #0A84FF}
+.hdots i.r.on{background:#0A84FF}
+.hcb{display:block;margin:12px auto 0;font-size:12px;color:var(--accent);padding:4px 10px}
+.hact{margin-top:32px}
+.hrun{background:#0A84FF;color:#fff}
+.hlog{display:block;margin:12px auto 0;padding:6px 10px;font-size:13px;color:var(--label-2);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--label-3)}
+.hlog:active{color:var(--label)}
+.hlinks{display:flex;justify-content:center;gap:24px;margin-top:10px}
+.hlinks button{font-size:15px;color:var(--label-2);padding:8px 4px}
+.hlinks button.on{color:var(--accent)}
+.hlinks button:active{color:var(--label)}
+.hkm{display:flex;align-items:center;gap:10px;margin-top:26px}
+.hkm .kmbar{flex:1;height:3px}
+.hg{display:block;margin:8px auto 0;font-size:11px;color:var(--label-3);padding:4px 8px}
+.hg.ok{color:#5EB0FF;opacity:.8}
+.hg.bad{color:var(--bad)}
+.hkm span{font-size:12px;color:var(--label-2);font-weight:500}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -366,7 +414,7 @@ nav{
   backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
   border-top:.5px solid var(--hairline);
 }
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--label-3);font-size:10px;font-weight:500}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:var(--label-3);font-size:10px;font-weight:500}
 nav button.on{color:var(--accent)}
 nav svg{width:24px;height:24px}
 
@@ -407,18 +455,14 @@ nav svg{width:24px;height:24px}
     <i id="notesdot" class="hidden"></i>
   </button>
   <nav id="nav" class="hidden">
-    <button data-tab="today" class="on">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 6.9 4" stroke-width="3" stroke-linecap="round"/></svg>
-      Dnes</button>
-    <button data-tab="plan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 5 9l2.5-2.5M3.5 16.5 5 18l2.5-2.5"/><path d="M11 8h9.5M11 17h9.5"/></svg>
-      Plán</button>
-    <button data-tab="stats">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5 8.5 11l3.5 3.5L21 6"/><path d="M21 6h-4.5M21 6v4.5"/></svg>
-      Přehled</button>
-    <button data-tab="history">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-      Historie</button>
+    <button data-tab="today" aria-label="Dnes" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 6.9 4" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <button data-tab="plan" aria-label="Plán">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 5 9l2.5-2.5M3.5 16.5 5 18l2.5-2.5"/><path d="M11 8h9.5M11 17h9.5"/></svg></button>
+    <button data-tab="stats" aria-label="Přehled">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5 8.5 11l3.5 3.5L21 6"/><path d="M21 6h-4.5M21 6v4.5"/></svg></button>
+    <button data-tab="history" aria-label="Historie">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </nav>
 </div>
 <div id="modal" class="hidden">
@@ -846,61 +890,86 @@ function viewToday(){
     return h;
   }
 
-  var wk=weekPlan();
-  h+=ring(wk.total ? wk.done/wk.total : 1, wk.rem, "", "tento týden "+wk.done+"×");
+  var wk=weekPlan(), wdays=weekDays(), hint=nextHint(), hinted=false;
+  var gymDone=CW().some(function(w){ return w.date===today(); });
+  var gymPlan=wdays.some(function(x){ return x.today && x.plan; });
+  var rdT=runDay(today()), rdDone=runDoneOn(today());
+  var runKm=nice(rdDone.reduce(function(t,w){ return t+(w.km||kmOf(w)); },0));
+  var gymTodo=gymPlan && !gymDone, runTodo=!!rdT && !rdDone.length;
 
-  var wdays=weekDays(), hint=nextHint(), hinted=false;
-  h+='<div class="week">';
+  h='<div class="hhead"><span class="hdate">'+cap(fmtLong.format(now))+'</span>'+
+    '<button class="more" data-act="more" aria-label="Další volby">'+
+    '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>'+
+    (DB.notes.length?'<i></i>':'')+'</button></div>';
+
+  /* prstenec: týdenní plnění, uprostřed co tě čeká dnes */
+  var title, sub="";
+  if (gymTodo){ title="Gym";
+    if (runTodo) sub='<span class="b">+ '+esc(rdT.title.toLowerCase())+' '+nice(rdT.km)+' km</span>';
+    else if (rdDone.length) sub='<span class="b">běh ✓ '+runKm+' km</span>';
+  } else if (runTodo){ title="Běh"; sub='<span class="b">'+esc(rdT.title.toLowerCase())+' · '+nice(rdT.km)+' km</span>';
+    if (gymDone) sub+='<span>gym ✓</span>';
+  } else if (gymDone || rdDone.length){ title="Splněno";
+    sub='<span class="ok">'+[gymDone?'gym ✓':'', rdDone.length?'běh ✓ '+runKm+' km':''].filter(Boolean).join(' · ')+'</span>';
+  } else { title="Volno"; sub='<span>odpočinek</span>'; }
+  var R=92, C=2*Math.PI*R, pct=wk.total ? Math.min(wk.done/wk.total,1) : 1;
+  h+='<div class="hring"><svg viewBox="0 0 200 200">'+
+     '<circle class="track" cx="100" cy="100" r="'+R+'" fill="none" stroke-width="7"/>'+
+     '<circle class="bar" cx="100" cy="100" r="'+R+'" fill="none" stroke-width="7" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+C.toFixed(1)+'" data-off="'+(C*(1-pct)).toFixed(1)+'"/></svg>'+
+     '<div class="hmid"><span class="hk">Dnes</span><span class="ht'+(title==="Splněno"?' ok':'')+'">'+title+'</span>'+sub+
+     '<span class="hw num">'+wk.done+' z '+wk.total+' tento týden</span></div></div>';
+
+  /* týden: písmena a dvě tečky (oranžová gym, modrá běh) */
+  h+='<div class="hweek">';
   wdays.forEach(function(x){
     var rPlan=!!runDay(x.key), rDone=runDoneOn(x.key).length>0;
-    var anyPlan=x.plan||rPlan, allDone=(x.done||!x.plan)&&(rDone||!rPlan)&&(x.done||rDone);
-    var cls=allDone ? "done" : anyPlan ? "plan" : "";
-    var w0=CW().filter(function(y){ return y.date===x.key; })[0];
-    var badge=0;
+    var w0=CW().filter(function(y){ return y.date===x.key; })[0], badge=0;
     if (w0 && w0.chg) badge=w0.chg;
-    else if (x.plan && !hinted && hint){ badge=hint; hinted=true; }
-    h+='<button class="wd'+(x.today?" now":"")+'" data-act="day" data-k="'+x.key+'">'+
-       '<span>'+x.wd+'</span><div class="wc '+cls+'">'+x.day+
-       (badge?'<i class="wbadge '+(badge>0?"up":"down")+'">'+(badge>0?"⬆":"⬇")+'</i>':'')+
-       '</div><div class="wchk">'+
-         '<i class="ck g'+(x.done?' on':x.plan?' pl':'')+'" title="gym">'+(x.done?'✓':'')+'</i>'+
-         '<i class="ck r'+(rDone?' on':rPlan?' pl':'')+'" title="běh">'+(rDone?'✓':'')+'</i>'+
+    else if (x.plan && !x.done && !hinted && hint){ badge=hint; hinted=true; }
+    var off=!x.plan && !x.done && !rPlan && !rDone;
+    h+='<button class="hd'+(x.today?' now':'')+(off?' off':'')+'" data-act="day" data-k="'+x.key+'" aria-label="'+x.wd+' '+x.day+'.">'+
+       '<span>'+x.wd+(badge?'<b class="'+(badge>0?'up':'dn')+'">'+(badge>0?'↑':'↓')+'</b>':'')+'</span><div class="hdots">'+
+       ((x.done||x.plan)?'<i class="g'+(x.done?' on':'')+'"></i>':'')+
+       ((rDone||rPlan)?'<i class="r'+(rDone?' on':'')+'"></i>':'')+
        '</div></button>';
   });
   h+='</div>';
-  h+='<div class="weeklegend"><span><i style="background:var(--accent)"></i>gym</span><span><i style="background:#0A84FF"></i>běh</span></div>';
-  h+='<div class="seg" role="tablist">'+
-     '<button class="'+(cbOn()?'':'on')+'" data-act="mode" data-m="classic">Classic</button>'+
-     '<button class="'+(cbOn()?'on':'')+'" data-act="mode" data-m="comeback">Comeback</button></div>';
-  if (cbOn()){
-    h+='<div class="cbline">';
-    COMEBACK_STEPS.forEach(function(v,j){
-      h+='<i class="'+(j<DB.comeback.step?'done':j===DB.comeback.step?'now':'')+'"></i>';
-    });
-    h+='<span>trénink '+(DB.comeback.step+1)+' z '+COMEBACK_STEPS.length+' · '+Math.round(cbPct()*100)+' % opakování</span></div>';
-  }
-  var doneToday=CW().some(function(w){ return w.date===today(); });
-  var planToday=wdays.some(function(x){ return x.today && x.plan; });
-  var rdT=runDay(today()), rdDone=runDoneOn(today());
-  h+= doneToday
-    ? '<div class="donetoday"><span class="tick on">✓</span> Dnes splněno</div>'
-    : planToday
-      ? '<button class="btn" style="margin-top:30px" data-act="start">Začít trénink</button>'+
-        '<button class="btn hotelbtn" data-act="hotel">🏨 Hotel · trénink bez vybavení</button>'
-      : (rdT && !rdDone.length) ? '' : '<div class="dayoff">Day off</div>';
-  if (rdDone.length)
-    h+='<div class="rundone">🏃 Běh splněn · '+nice(rdDone.reduce(function(t,w){ return t+(w.km||kmOf(w)); },0))+' km</div>';
-  else if (rdT)
-    h+='<button class="btn runbtn'+((planToday&&!doneToday)?'':' first')+'" data-act="run">🏃 Běh · '+nice(rdT.km)+' km · '+rdT.title.toLowerCase()+'</button>';
+
+  /* akce */
+  h+='<div class="hact">';
+  if (gymTodo) h+='<button class="btn" data-act="start">Začít trénink</button>';
+  else if (runTodo) h+='<button class="btn hrun" data-act="run">Začít běh · '+nice(rdT.km)+' km</button>';
+  h+='<button class="hlog" data-act="manual">Zapsat</button>';
+  var links=[];
+  if (gymTodo && runTodo) links.push('<button data-act="run">Běh · '+nice(rdT.km)+' km</button>');
+  links.push(cbOn() ? '<button class="on" data-act="mode" data-m="classic">Comeback · '+Math.round(cbPct()*100)+' %</button>'
+                    : '<button data-act="mode" data-m="comeback">Comeback</button>');
+  if (gymTodo) links.push('<button data-act="hotel">Hotel</button>');
+  if (links.length) h+='<div class="hlinks">'+links.join('')+'</div>';
+  h+='</div>';
+
   if (DB.run){
     var rw=runWeek(today()), pc=rw.plan ? Math.min(rw.done/rw.plan,1) : 0;
-    h+='<div class="kmcard" data-act="garmin"><div class="kmhead"><span>Běh tento týden'+(rw.deload?' · odlehčený':'')+'</span>'+
-       '<b class="num">'+nice(rw.done)+' / '+nice(rw.plan)+' km</b></div>'+
-       '<div class="kmbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div>'+
-       '<div class="gline'+(gOn()?(DB.garmin.ok?' ok':' bad'):'')+'">⌚ '+(gOn() ? 'Garmin · '+gAgo() : 'Propojit Garmin')+'</div></div>';
+    h+='<div class="hkm"><div class="kmbar"><i style="width:'+(pc*100).toFixed(1)+'%"></i></div>'+
+       '<span class="num">'+nice(rw.done)+' / '+nice(rw.plan)+' km</span></div>'+
+       '<button class="hg'+(gOn()?(DB.garmin.ok?' ok':' bad'):'')+'" data-act="garmin">⌚ '+(gOn() ? 'Garmin · '+gAgo() : 'Propojit Garmin')+'</button>';
   }
-  h+='<button class="btn link" data-act="manual">Nahrát manuálně</button>';
   return h;
+}
+
+function sheetMore(){
+  var cb=cbOn(), g=gOn();
+  var nk=nextTrainingDay();
+  openSheet('<h3>Nastavení</h3>'+
+    '<div class="seg" style="margin:4px 0 6px">'+
+      '<button class="'+(cb?'':'on')+'" data-act="mode" data-m="classic">Classic</button>'+
+      '<button class="'+(cb?'on':'')+'" data-act="mode" data-m="comeback">Comeback</button></div>'+
+    '<p class="hint" style="margin:0 0 16px">'+(cb ? 'Comeback: teď '+Math.round(cbPct()*100)+' % opakování, trénink '+(DB.comeback.step+1)+' z '+COMEBACK_STEPS.length+'.' : 'Classic: plná úroveň a postupné přidávání.')+'</p>'+
+    '<div class="list">'+
+      '<button class="row" data-act="garmin"><div class="g"><div class="t">⌚ Garmin</div><div class="s">'+(g ? (DB.garmin.ok?'propojeno · ':'chyba · ')+gAgo() : 'nepropojeno')+'</div></div><div class="v">›</div></button>'+
+      '<button class="row" data-act="calmenu"><div class="g"><div class="t">📅 Do kalendáře</div><div class="s">další trénink '+fmtShort.format(pd(nk))+'</div></div><div class="v">›</div></button>'+
+      '<button class="row" data-act="notes"><div class="g"><div class="t">💬 Nápady</div><div class="s">'+(DB.notes.length ? nPl(DB.notes.length,'poznámka','poznámky','poznámek') : 'tvoje poznámky k appce')+'</div></div><div class="v">›</div></button>'+
+    '</div>');
 }
 
 function progressExplainer(){
@@ -1458,7 +1527,7 @@ function toast(msg){
 function gAgo(){
   if (!DB.garmin || !DB.garmin.at) return "zatím nesynchronizováno";
   var m=Math.round((Date.now()-DB.garmin.at)/60000);
-  return m<1 ? "teď" : m<60 ? "před "+m+" min" : m<1440 ? "před "+Math.round(m/60)+" h" : "před "+Math.round(m/1440)+" dny";
+  return m<1 ? "teď" : m<60 ? "před "+m+" min" : m<1440 ? "před "+Math.round(m/60)+" h" : (Math.round(m/1440)<2 ? "včera" : "před "+Math.round(m/1440)+" dny");
 }
 function sheetGarmin(){
   var g=DB.garmin||{};
@@ -1559,13 +1628,13 @@ function render(){
   m.innerHTML = '<div class="page'+((tab==="today" && !DB.active) ? " center" : "")+'">'+body+'</div>';
   document.getElementById("nav").classList.remove("hidden");
   var nb=document.getElementById("notesbtn");
-  nb.classList.remove("hidden");
+  nb.classList.toggle("hidden", tab==="today" && !DB.active);
   document.getElementById("notesdot").classList.toggle("hidden", DB.notes.length===0);
   Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b){
     b.classList.toggle("on", b.dataset.tab===tab);
   });
   requestAnimationFrame(function(){
-    Array.prototype.forEach.call(m.querySelectorAll(".ring .bar"), function(c){ c.setAttribute("stroke-dashoffset", c.dataset.off); });
+    Array.prototype.forEach.call(m.querySelectorAll(".ring .bar, .hring .bar"), function(c){ c.setAttribute("stroke-dashoffset", c.dataset.off); });
     Array.prototype.forEach.call(m.querySelectorAll(".bar-line i"), function(c){ c.style.width=c.dataset.w; });
   });
   clearInterval(tick);
@@ -2300,6 +2369,12 @@ document.addEventListener("click", function(ev){
   }
   else if (a==="undo"){ clearTimeout(advTimer); var e1=cur(); e1.sets.pop(); saveNow(); render(); }
   else if (a==="garmin") sheetGarmin();
+  else if (a==="more") sheetMore();
+  else if (a==="notes") sheetNotes();
+  else if (a==="calmenu"){
+    var ck=nextTrainingDay();
+    openSheet('<h3>Do kalendáře</h3>'+calBlock(ck), bindCal);
+  }
   else if (a==="km05"){
     var ek=cur(), v=r05((Number(ek.ladder[0])||0)+Number(t.dataset.d));
     ek.ladder[0]=v; ek.target=v; ek.plan.r=v; ek.draft.r=v; saveNow(); render();
