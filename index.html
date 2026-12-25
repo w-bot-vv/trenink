@@ -358,6 +358,7 @@ button.pill:active{background:var(--surface-2)}
   box-shadow:inset 0 0 0 2px #8E8E93,inset 0 3px 0 rgba(255,255,255,.10),0 0 0 4px rgba(142,142,147,.16),0 10px 24px rgba(0,0,0,.7)}
 .page.home .hd.now span{color:#fff;font-weight:700}
 .hw em{display:block;font-style:normal;color:#64B5FF;margin-top:2px}
+.hw em.g{color:var(--accent)}
 .hring .bar{stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(255,140,0,.65));transition:stroke-dashoffset 1.8s cubic-bezier(.33,0,.15,1)}
 .hmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:0 34px}
 .hk{font-size:13px;color:var(--label-3);letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
@@ -965,11 +966,9 @@ function viewToday(){
   var title, sub="";
   if (gymTodo){ title="Gym";
     if (runTodo) sub='<span class="b">+ '+esc(rdT.title.toLowerCase())+' '+nice(rdT.km)+' km</span>';
-    else if (rdDone.length) sub='<span class="b">běh ✓ '+runKm+' km</span>';
   } else if (runTodo){ title="Běh"; sub='<span class="b">'+esc(rdT.title.toLowerCase())+' · '+nice(rdT.km)+' km</span>';
-    if (gymDone) sub+='<span class="g">gym ✓</span>';
   } else if (gymDone || rdDone.length){ title="Splněno";
-    sub='<span class="dn">'+[gymDone?'<i class="g">gym ✓</i>':'', rdDone.length?'<i class="b">běh ✓ '+runKm+' km</i>':''].filter(Boolean).join(' · ')+'</span>';
+    sub='';
   } else { title="Volno"; sub='<span>odpočinek</span>'; }
   var R=92, C=2*Math.PI*R, pct=wk.total ? Math.min(wk.done/wk.total,1) : 1;
   var rw=DB.run ? runWeek(today()) : null, R2=79, C2=2*Math.PI*R2, pc2=(rw&&rw.plan) ? Math.min(rw.done/rw.plan,1) : 0;
@@ -982,7 +981,7 @@ function viewToday(){
            '<circle class="bar run" cx="100" cy="100" r="'+R2+'" fill="none" stroke="url(#hgb)" stroke-width="6" stroke-dasharray="'+C2.toFixed(1)+'" stroke-dashoffset="'+(introDone&&hOff.r!=null?hOff.r:C2.toFixed(1))+'" data-off="'+(C2*(1-pc2)).toFixed(1)+'"/>' : '')+
      '</svg>'+
      '<div class="hmid"><span class="hk">Dnes</span><span class="ht'+(title==="Splněno"?' fin':'')+'">'+title+'</span>'+sub+
-     (rw?'<span class="hw num"><em>běh '+nice(rw.done)+' / '+nice(rw.plan)+' km</em></span>':'')+'</div></div>';
+     '<span class="hw num"><em class="g">gym '+wk.done+' / '+wk.total+'</em>'+(rw?'<em>běh '+nice(rw.done)+' / '+nice(rw.plan)+' km</em>':'')+'</span></div></div>';
 
   /* týden: písmena a dvě tečky (oranžová gym, modrá běh) */
   h+='<div class="hweek">';
