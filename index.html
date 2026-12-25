@@ -297,6 +297,15 @@ button.pill:active{background:var(--surface-2)}
   background:#1C1C1E;color:var(--label);border-radius:14px;padding:11px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);
   opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:70;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+.wchk{display:flex;justify-content:center;gap:4px;margin-top:7px}
+.ck{width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;font-style:normal;line-height:1;color:#000}
+.ck.g.pl{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ck.g.on{background:var(--accent)}
+.ck.r.pl{box-shadow:inset 0 0 0 1.5px #0A84FF}
+.ck.r.on{background:#0A84FF;color:#fff}
+.weeklegend{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:11px;color:var(--label-3)}
+.weeklegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .dayoff{
   display:flex;align-items:center;justify-content:center;
   margin-top:30px;min-height:52px;border-radius:14px;
@@ -843,17 +852,23 @@ function viewToday(){
   var wdays=weekDays(), hint=nextHint(), hinted=false;
   h+='<div class="week">';
   wdays.forEach(function(x){
-    var cls=x.done ? "done" : x.plan ? "plan" : "";
+    var rPlan=!!runDay(x.key), rDone=runDoneOn(x.key).length>0;
+    var anyPlan=x.plan||rPlan, allDone=(x.done||!x.plan)&&(rDone||!rPlan)&&(x.done||rDone);
+    var cls=allDone ? "done" : anyPlan ? "plan" : "";
     var w0=CW().filter(function(y){ return y.date===x.key; })[0];
     var badge=0;
     if (w0 && w0.chg) badge=w0.chg;
     else if (x.plan && !hinted && hint){ badge=hint; hinted=true; }
     h+='<button class="wd'+(x.today?" now":"")+'" data-act="day" data-k="'+x.key+'">'+
-       '<span>'+x.wd+'</span><div class="wc '+cls+(DB.cal[x.key]&&!x.done?" incal":"")+'">'+(x.done?"✓":x.day)+
+       '<span>'+x.wd+'</span><div class="wc '+cls+'">'+x.day+
        (badge?'<i class="wbadge '+(badge>0?"up":"down")+'">'+(badge>0?"⬆":"⬇")+'</i>':'')+
-       '</div>'+(runDoneOn(x.key).length ? '<em class="rdot d"></em>' : runDay(x.key) ? '<em class="rdot p"></em>' : '<em class="rdot"></em>')+'</button>';
+       '</div><div class="wchk">'+
+         '<i class="ck g'+(x.done?' on':x.plan?' pl':'')+'" title="gym">'+(x.done?'✓':'')+'</i>'+
+         '<i class="ck r'+(rDone?' on':rPlan?' pl':'')+'" title="běh">'+(rDone?'✓':'')+'</i>'+
+       '</div></button>';
   });
   h+='</div>';
+  h+='<div class="weeklegend"><span><i style="background:var(--accent)"></i>gym</span><span><i style="background:#0A84FF"></i>běh</span></div>';
   h+='<div class="seg" role="tablist">'+
      '<button class="'+(cbOn()?'':'on')+'" data-act="mode" data-m="classic">Classic</button>'+
      '<button class="'+(cbOn()?'on':'')+'" data-act="mode" data-m="comeback">Comeback</button></div>';
@@ -1215,7 +1230,8 @@ function viewHistory(){
     }
     var v=volumeOf(w);
     h+='<button class="row" data-act="open" data-id="'+w.id+'"><div class="g"><div class="t">'+cap(fmtLong.format(pd(w.date)))+'</div>'+
-      '<div class="s">'+(w.run ? (w.garmin?'⌚':'🏃')+' Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'
+      '<div class="s">'+(w.gymOnly ? '⌚ Gym z Garminu · '+(w.minutes||0)+' min'
+        : w.run ? (w.garmin?'⌚':'🏃')+' Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'
         : (w.minutes||0)+' min · '+nPl((w.exercises||[]).length,"cvik","cviky","cviků")+' · '+repsOf(w)+' opakování')+
       (w.cb?' · comeback '+Math.round(w.cb*100)+' %':'')+(w.hotel?' · 🏨 hotel':'')+'</div></div>'+
       '<div class="v">'+(v?fmtKg(v):"")+'</div>'+
@@ -1388,12 +1404,22 @@ async function gSync(manual){
     var acts=await gList(), from=DB.run ? addDays(DB.run.start,-7) : addDays(today(),-7);
     var seen={}; DB.workouts.forEach(function(w){ if (w.garminId) seen[w.garminId]=1; });
     var ids=DB.garmin.ids||(DB.garmin.ids={}), added=[];
+    var gyms=[];
     acts.forEach(function(a){
       var tk=(a.activityType&&a.activityType.typeKey)||"";
-      if (!/run/i.test(tk)) return;                       /* running, treadmill_running, trail_running … */
       var id=String(a.activityId||""), day=String(a.startTimeLocal||"").slice(0,10);
       if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day<from || day>today()) return;
       if (seen[id] || ids[id]) return;
+      /* posilovna z hodinek: strength_training, hiit, indoor_cardio … → fajfka za gym */
+      if (/strength|hiit|cardio|fitness_equipment/i.test(tk) && !/run/i.test(tk)){
+        ids[id]=1;
+        if (CW().some(function(w){ return w.date===day; })) return;   /* gym ten den už je zapsaný */
+        var gm=Math.max(1, Math.round((Number(a.duration)||Number(a.movingDuration)||0)/60));
+        var gw={ id:"g"+id, date:day, minutes:gm, garminId:id, garmin:true, gymOnly:true,
+                 gname:String(a.activityName||"Posilovna").slice(0,60), exercises:[] };
+        DB.workouts.push(gw); gyms.push(gw); return;
+      }
+      if (!/run/i.test(tk)) return;                       /* running, treadmill_running, trail_running … */
       var km=Math.round((Number(a.distance)||0)/100)/10;   /* metry → km na 0,1 */
       if (!(km>0)) { ids[id]=1; return; }
       var mins=Math.max(1, Math.round((Number(a.movingDuration)||Number(a.duration)||0)/60));
@@ -1406,11 +1432,13 @@ async function gSync(manual){
       if (cbOn()) w.cb=cbPct();
       DB.workouts.push(w); ids[id]=1; added.push(w);
     });
-    gStatus(added.length ? "Přidáno "+nPl(added.length,"běh","běhy","běhů")+" ("+nice(Math.round(added.reduce(function(t,w){ return t+w.km; },0)*10)/10)+" km)"
-                         : "Vše aktuální", true);
+    var parts=[];
+    if (added.length) parts.push(nPl(added.length,"běh","běhy","běhů")+" ("+nice(Math.round(added.reduce(function(t,w){ return t+w.km; },0)*10)/10)+" km)");
+    if (gyms.length) parts.push(nPl(gyms.length,"posilovna","posilovny","posiloven"));
+    gStatus(parts.length ? "Přidáno: "+parts.join(" a ") : "Vše aktuální", true);
     saveNow(); gBusy=false;
-    if (added.length){ render(); toast("⌚ Garmin: "+DB.garmin.status); }
-    return added;
+    if (parts.length){ render(); toast("⌚ Garmin: "+DB.garmin.status); }
+    return added.concat(gyms);
   } catch(e){
     var m=String(e && e.message || e);
     gStatus(m==="klic" ? "Garmin klíč nefunguje (vypršel nebo je špatně)"
@@ -1946,6 +1974,7 @@ function storeWorkout(feeling, date, minutes, session, extra){
           chg:(changes[0]?changes[0].dir:0), cb:cbp||undefined,
           exercises:session.map(function(e){ var o={ name:e.name, sets:e.sets }; if (e.unit) o.unit=e.unit; return o; }) };
   if (extra) for (var k in extra) w[k]=extra[k];
+  if (!runw) DB.workouts=DB.workouts.filter(function(x){ return !(x.gymOnly && x.date===date); });
   DB.workouts.push(w);
   return changes;
 }
@@ -2198,6 +2227,19 @@ function sheetWorkout(id){
     return '<div class="row"><div class="g"><div class="t">'+esc(e.name)+'</div><div class="s">'+
       e.sets.map(function(s){ return (Number(s.w)?nice(s.w)+" kg × ":"")+s.r; }).join("  ·  ")+'</div></div></div>';
   }).join("");
+  if (w.gymOnly){
+    return openSheet('<h3>'+cap(fmtLong.format(pd(w.date)))+'</h3>'+
+      '<p class="hint">⌚ '+esc(w.gname||"Posilovna")+' z Garminu · '+(w.minutes||0)+' min. Série hodinky neposílají, '+
+      'takže se to počítá jako splněný gym, ale úrovně se neposouvají. Když trénink zapíšeš v appce, tenhle záznam nahradí.</p>'+
+      '<button class="btn danger" id="del" style="margin-top:8px">Smazat</button>'+
+      '<button class="btn ghost" id="ok">Zavřít</button>',
+      function(sh){
+        sh.querySelector("#ok").addEventListener("click", closeSheet);
+        sh.querySelector("#del").addEventListener("click", function(){
+          DB.workouts=DB.workouts.filter(function(x){ return x.id!==w.id; }); saveNow(); closeSheet(); render();
+        });
+      });
+  }
   if (w.run){
     return openSheet('<h3>'+cap(fmtLong.format(pd(w.date)))+'</h3>'+
       '<p class="hint">🏃 Běh · '+nice(w.km||kmOf(w))+' km · '+(w.minutes||0)+' min'+

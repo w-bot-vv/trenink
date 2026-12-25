@@ -34,7 +34,11 @@ v prohlížeči napřímo. Převaděč na Cloudflare dotaz jen přepošle a nic 
 
 - Synchronizuje se při otevření appky a při návratu do ní, nejvýš jednou za 15 minut.
   Ručně kdykoli přes **Synchronizovat teď**.
-- Berou se jen běhy (venku, pás, trail) od týdne před startem běžeckého plánu.
+- Běhy (venku, pás, trail) se zapíšou jako běh s kilometry.
+- Silový trénink z hodinek (Strength, HIIT, Cardio) se zapíše jako splněný gym.
+  Série hodinky neposílají, takže se úrovně neposouvají. Když ten den trénink
+  zapíšeš v appce, záznam z hodinek nahradí.
+- Bere se všechno od týdne před startem běžeckého plánu, kolo a jiné aktivity ne.
 - Ručně zapsaný běh téhož dne se nahradí tím z Garminu, aby se nezdvojil.
 - Klíč je uložený jen v telefonu a nejde do zálohy. Po obnovení zálohy ho zadej znovu.
 - Když klíč vyprší, appka napíše „Garmin klíč nefunguje“. Vytvoř nový (krok 1)
