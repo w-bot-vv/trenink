@@ -340,7 +340,7 @@ button.pill:active{background:var(--surface-2)}
 .page.home .hring,.page.home .hweek,.page.home .hact{margin-top:0}
 .page.home .hring{width:min(80vw,330px,calc(100dvh - 430px))}
 @media (max-height:700px){.page.home{gap:10px}.page.home .hd{padding:9px 0 8px}.page.home .hact .btn{min-height:56px}}
-.page.home .hdots{gap:6px;height:15px;margin-top:11px;align-items:center}
+.page.home .hdots{gap:12px;height:25px;margin-top:9px;align-items:center}
 .page.home .hdots i{width:15px;height:15px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;font-style:normal;line-height:1;color:#1a0f00}
 .page.home .hdots i.r.on{color:#fff}
 .page.home .hdots i.g,.page.home .hdots i.r{width:12px;height:12px}
@@ -349,8 +349,11 @@ button.pill:active{background:var(--surface-2)}
 .page.home .hdots i.g.on{box-shadow:0 0 10px rgba(255,159,10,.75)}
 .page.home .hdots i.r.on{box-shadow:0 0 10px rgba(10,132,255,.75)}
 .page.home .hd{padding:12px 0 11px}
-.page.home .hdots i.ok{width:15px;height:15px;background:radial-gradient(circle at 35% 30%,#8DF5A8,#30D158 60%,#1E9E43);color:#04210d;box-shadow:0 0 9px rgba(48,209,88,.6)}
-.page.home .hdots i.no{width:15px;height:15px;background:rgba(255,69,58,.16);color:#FF453A;box-shadow:inset 0 0 0 1.6px #FF453A;font-size:9px}
+.page.home .hdots i.ok.g{box-shadow:0 0 0 2px #000,0 0 0 4px var(--accent),0 0 10px rgba(255,159,10,.55)}
+.page.home .hdots i.ok.r{box-shadow:0 0 0 2px #000,0 0 0 4px #0A84FF,0 0 10px rgba(10,132,255,.55)}
+.page.home .hdots i.no.r{box-shadow:inset 0 0 0 1.6px #FF453A,0 0 0 2px #000,0 0 0 4px #0A84FF}
+.page.home .hdots i.ok{width:17px;height:17px;background:radial-gradient(circle at 35% 30%,#8DF5A8,#30D158 60%,#1E9E43);color:#04210d;box-shadow:0 0 9px rgba(48,209,88,.6)}
+.page.home .hdots i.no{width:17px;height:17px;background:rgba(255,69,58,.16);color:#FF453A;box-shadow:inset 0 0 0 1.6px #FF453A;font-size:9px}
 .page.home .hd.now{background:linear-gradient(180deg,#303034,#1c1c1f);
   box-shadow:inset 0 0 0 2px #8E8E93,inset 0 3px 0 rgba(255,255,255,.10),0 0 0 4px rgba(142,142,147,.16),0 10px 24px rgba(0,0,0,.7)}
 .page.home .hd.now span{color:#fff;font-weight:700}
@@ -991,10 +994,10 @@ function viewToday(){
     var past=x.key<today(), skip=pd(x.key).getDay()===3;
     var off=!x.plan && !x.done && !rPlan && !rDone;
     var marks='';
-    if (x.done) marks+='<i class="ok">✓</i>';
+    if (x.done) marks+='<i class="ok g">✓</i>';
     else if (x.plan && !past) marks+='<i class="g"></i>';
-    if (rDone) marks+='<i class="ok">✓</i>';
-    else if (rPlan && past) marks+='<i class="no">✕</i>';
+    if (rDone) marks+='<i class="ok r">✓</i>';
+    else if (rPlan && past) marks+='<i class="no r">✕</i>';
     else if (rPlan) marks+='<i class="r"></i>';
     if (past && !x.done && !rDone && !rPlan && !skip) marks='<i class="no">✕</i>';
     h+='<button class="hd'+(x.today?' now':'')+(off?' off':'')+'" data-act="day" data-k="'+x.key+'" aria-label="'+x.wd+' '+x.day+'.">'+
