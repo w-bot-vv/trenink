@@ -337,7 +337,9 @@ button.pill:active{background:var(--surface-2)}
 @keyframes hcoinIn{0%{transform:rotateY(180deg) scale(.2) rotateZ(-40deg)}100%{transform:rotateY(180deg) scale(1) rotateZ(0)}}
 .cbar{filter:drop-shadow(0 0 8px rgba(255,140,0,.7));transition:stroke-dashoffset 2.2s cubic-bezier(.33,0,.15,1)}
 .cticks line{stroke:rgba(255,255,255,.14);stroke-width:1}
-.cmid .ck{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.cmid .cdiv{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#1a0f00;
+  background:linear-gradient(180deg,#FFC15A,#FF8A00);border-radius:99px;padding:3px 9px;margin-bottom:4px;box-shadow:0 0 12px rgba(255,140,0,.45)}
+.cmid .ck{white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
 .cmid .cn{font-size:78px;font-weight:800;letter-spacing:-3px;line-height:.95;
   background:linear-gradient(180deg,#fff 25%,#FFC46B 75%,#FF8A00);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cmid .cu{font-size:15px;font-weight:600;color:var(--label)}
@@ -891,8 +893,8 @@ function ring(pct, mid, cap_, top){
 }
 
 var introDone=false, hOff={}, coinBusy=false, coinPending=false, coinAngle=0;
-/* HYROX Kraków 2027: 7.–9. 5. 2027, EXPO Kraków; muži (HYROX Men) v sobotu 8. 5. */
-var RACE={ name:"HYROX Kraków", place:"EXPO Kraków", date:"2027-05-08", span:180 };
+/* HYROX Kraków 2027: 7.–9. 5. 2027, EXPO Kraków; jdeme Doubles Open v neděli 9. 5. */
+var RACE={ name:"HYROX Kraków", place:"EXPO Kraków", date:"2027-05-09", div:"Doubles · Open", span:180 };
 function raceDays(){ return Math.round((pd(RACE.date)-pd(today()))/86400000); }
 function reduceMotion(){ try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){ return false; } }
 function viewToday(){
@@ -1014,7 +1016,7 @@ function viewToday(){
       '<g class="cticks">'+Array.apply(null,{length:60}).map(function(_,i){ var a=i*6*Math.PI/180;
         return '<line x1="'+(100+80*Math.cos(a)).toFixed(1)+'" y1="'+(100+80*Math.sin(a)).toFixed(1)+'" x2="'+(100+(i%5?77:74)*Math.cos(a)).toFixed(1)+'" y2="'+(100+(i%5?77:74)*Math.sin(a)).toFixed(1)+'"/>'; }).join('')+'</g>'+
       '</svg>'+
-      '<div class="hmid cmid"><span class="ck">'+esc(RACE.name)+'</span>'+
+      '<div class="hmid cmid"><span class="cdiv">'+esc(RACE.div)+'</span><span class="ck">'+esc(RACE.name)+'</span>'+
       '<span class="cn num" data-n="'+rDays+'">0</span>'+
       '<span class="cu">'+(rDays===0?'dnes závod':pl(rDays,'den','dny','dní')+' do startu')+'</span>'+
       '<span class="cd">'+esc(RACE.place)+' · '+fmtShort.format(pd(RACE.date))+'</span></div>';
