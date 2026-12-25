@@ -971,7 +971,7 @@ function viewToday(){
            '<circle class="bar run" cx="100" cy="100" r="'+R2+'" fill="none" stroke="url(#hgb)" stroke-width="6" stroke-dasharray="'+C2.toFixed(1)+'" stroke-dashoffset="'+C2.toFixed(1)+'" data-off="'+(C2*(1-pc2)).toFixed(1)+'"/>' : '')+
      '</svg>'+
      '<div class="hmid"><span class="hk">Dnes</span><span class="ht'+(title==="Splněno"?' fin':'')+'">'+title+'</span>'+sub+
-     '<span class="hw num">'+wk.done+' z '+wk.total+' tento týden'+(rw?'<em>běh '+nice(rw.done)+' / '+nice(rw.plan)+' km</em>':'')+'</span></div></div>';
+     (rw?'<span class="hw num"><em>běh '+nice(rw.done)+' / '+nice(rw.plan)+' km</em></span>':'')+'</div></div>';
 
   /* týden: písmena a dvě tečky (oranžová gym, modrá běh) */
   h+='<div class="hweek">';
