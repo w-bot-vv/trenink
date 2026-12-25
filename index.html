@@ -325,16 +325,38 @@ button.pill:active{background:var(--surface-2)}
 .hring .track{stroke:#1b1b1e}
 .hring .track2{stroke:rgba(10,132,255,.13)}
 .hring .bar.run{filter:drop-shadow(0 0 6px rgba(10,132,255,.7))}
-.hw em{font-style:normal;color:#64B5FF}
+.page.home{margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:18px;
+  min-height:calc(100dvh - env(safe-area-inset-top) - 14px - var(--tab-h) - env(safe-area-inset-bottom) - 40px)}
+.page.home .hring,.page.home .hweek,.page.home .hact{margin-top:0}
+.page.home .hring{width:min(80vw,330px,calc(100dvh - 430px))}
+@media (max-height:700px){.page.home{gap:10px}.page.home .hd{padding:9px 0 8px}.page.home .hact .btn{min-height:56px}}
+.page.home .hdots{gap:6px;height:15px;margin-top:11px;align-items:center}
+.page.home .hdots i{width:15px;height:15px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;font-style:normal;line-height:1;color:#1a0f00}
+.page.home .hdots i.r.on{color:#fff}
+.page.home .hdots i:not(.on){width:12px;height:12px}
+.page.home .hdots i.g{box-shadow:inset 0 0 0 2px var(--accent)}
+.page.home .hdots i.r{box-shadow:inset 0 0 0 2px #0A84FF}
+.page.home .hdots i.g.on{box-shadow:0 0 10px rgba(255,159,10,.75)}
+.page.home .hdots i.r.on{box-shadow:0 0 10px rgba(10,132,255,.75)}
+.page.home .hd{padding:12px 0 11px}
+.page.home .hd.now{background:linear-gradient(180deg,#2c2418,#17140f);
+  box-shadow:inset 0 0 0 2px var(--accent),inset 0 1px 0 rgba(255,255,255,.12),0 0 22px rgba(255,159,10,.28),0 10px 22px rgba(0,0,0,.6)}
+.page.home .hd.now span{color:#fff;font-weight:700}
+.hw em{display:block;font-style:normal;color:#64B5FF;margin-top:2px}
 .hring .bar{stroke-linecap:round;filter:drop-shadow(0 0 7px rgba(255,140,0,.65));transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)}
 .hmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:0 34px}
 .hk{font-size:13px;color:var(--label-3);letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
 .ht{font-size:58px;font-weight:700;letter-spacing:-2px;line-height:1;
   background:linear-gradient(180deg,#fff 30%,#b9b9c0);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
-.ht.fin{font-size:50px;background:linear-gradient(180deg,#7dffa0,#22b84a);-webkit-background-clip:text;background-clip:text}
+.ht.fin{font-size:46px;background:linear-gradient(180deg,#fff 15%,#FFC46B 60%,#FF8A00);-webkit-background-clip:text;background-clip:text}
 .hmid span.b{font-size:16px;color:#5EB0FF;font-weight:500}
-.hmid span.ok{font-size:15px;color:var(--good);font-weight:500}
+.hmid span.ok{font-size:15px;color:var(--accent);font-weight:500}
+.hmid span.g{font-size:15px;color:var(--accent);font-weight:500}
+.hmid span.dn{font-size:15px;font-weight:600}
+.hmid span.dn i{font-style:normal}
+.hmid span.dn i.g{color:var(--accent)}
+.hmid span.dn i.b{color:#64B5FF}
 .hmid > span:not(.hk):not(.ht):not(.b):not(.ok):not(.hw){font-size:15px;color:var(--label-2)}
 .hw{font-size:12px;color:var(--label-3);margin-top:8px;font-weight:600}
 .hweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:30px}
@@ -930,9 +952,9 @@ function viewToday(){
     if (runTodo) sub='<span class="b">+ '+esc(rdT.title.toLowerCase())+' '+nice(rdT.km)+' km</span>';
     else if (rdDone.length) sub='<span class="b">běh ✓ '+runKm+' km</span>';
   } else if (runTodo){ title="Běh"; sub='<span class="b">'+esc(rdT.title.toLowerCase())+' · '+nice(rdT.km)+' km</span>';
-    if (gymDone) sub+='<span>gym ✓</span>';
+    if (gymDone) sub+='<span class="g">gym ✓</span>';
   } else if (gymDone || rdDone.length){ title="Splněno";
-    sub='<span class="ok">'+[gymDone?'gym ✓':'', rdDone.length?'běh ✓ '+runKm+' km':''].filter(Boolean).join(' · ')+'</span>';
+    sub='<span class="dn">'+[gymDone?'<i class="g">gym ✓</i>':'', rdDone.length?'<i class="b">běh ✓ '+runKm+' km</i>':''].filter(Boolean).join(' · ')+'</span>';
   } else { title="Volno"; sub='<span>odpočinek</span>'; }
   var R=92, C=2*Math.PI*R, pct=wk.total ? Math.min(wk.done/wk.total,1) : 1;
   var rw=DB.run ? runWeek(today()) : null, R2=79, C2=2*Math.PI*R2, pc2=(rw&&rw.plan) ? Math.min(rw.done/rw.plan,1) : 0;
@@ -945,7 +967,7 @@ function viewToday(){
            '<circle class="bar run" cx="100" cy="100" r="'+R2+'" fill="none" stroke="url(#hgb)" stroke-width="6" stroke-dasharray="'+C2.toFixed(1)+'" stroke-dashoffset="'+C2.toFixed(1)+'" data-off="'+(C2*(1-pc2)).toFixed(1)+'"/>' : '')+
      '</svg>'+
      '<div class="hmid"><span class="hk">Dnes</span><span class="ht'+(title==="Splněno"?' fin':'')+'">'+title+'</span>'+sub+
-     '<span class="hw num">'+wk.done+' z '+wk.total+' tento týden'+(rw?' · <em>'+nice(rw.done)+' / '+nice(rw.plan)+' km</em>':'')+'</span></div></div>';
+     '<span class="hw num">'+wk.done+' z '+wk.total+' tento týden'+(rw?'<em>běh '+nice(rw.done)+' / '+nice(rw.plan)+' km</em>':'')+'</span></div></div>';
 
   /* týden: písmena a dvě tečky (oranžová gym, modrá běh) */
   h+='<div class="hweek">';
@@ -957,8 +979,8 @@ function viewToday(){
     var off=!x.plan && !x.done && !rPlan && !rDone;
     h+='<button class="hd'+(x.today?' now':'')+(off?' off':'')+'" data-act="day" data-k="'+x.key+'" aria-label="'+x.wd+' '+x.day+'.">'+
        '<span>'+x.wd+(badge?'<b class="'+(badge>0?'up':'dn')+'">'+(badge>0?'↑':'↓')+'</b>':'')+'</span><div class="hdots">'+
-       ((x.done||x.plan)?'<i class="g'+(x.done?' on':'')+'"></i>':'')+
-       ((rDone||rPlan)?'<i class="r'+(rDone?' on':'')+'"></i>':'')+
+       ((x.done||x.plan)?'<i class="g'+(x.done?' on':'')+'">'+(x.done?'✓':'')+'</i>':'')+
+       ((rDone||rPlan)?'<i class="r'+(rDone?' on':'')+'">'+(rDone?'✓':'')+'</i>':'')+
        '</div></button>';
   });
   h+='</div>';
@@ -1647,7 +1669,7 @@ function scrollTop(){ var m=document.getElementById("main"); if(m) m.scrollTop=0
 function render(){
   var m=document.getElementById("main");
   var body = tab==="today" ? viewToday() : tab==="plan" ? viewPlan() : tab==="stats" ? viewStats() : viewHistory();
-  m.innerHTML = '<div class="page'+((tab==="today" && !DB.active) ? " center" : "")+'">'+body+'</div>';
+  m.innerHTML = '<div class="page'+((tab==="today" && !DB.active) ? " center home" : "")+'">'+body+'</div>';
   document.getElementById("nav").classList.remove("hidden");
   var nb=document.getElementById("notesbtn");
   nb.classList.toggle("hidden", tab==="today" && !DB.active);
