@@ -23,7 +23,7 @@
   --label-3:#5B5B60;
   --accent:#FF9F0A;
   --accent-soft:rgba(255,159,10,.16);
-  --good:#30D158;
+  --good:#FF9F0A;
   --bad:#FF453A;
   --r:18px;
   --tab-h:52px;
@@ -166,7 +166,7 @@ a.btn{text-decoration:none}
 .calbox .btn{min-height:50px;font-size:16px}
 .calgo{background:rgba(10,132,255,.2);color:#5EB0FF;box-shadow:inset 0 0 0 1px rgba(10,132,255,.45)}
 .calgo:active{background:rgba(10,132,255,.32)}
-.calgo.added{background:rgba(48,209,88,.14);color:var(--good);box-shadow:inset 0 0 0 1px rgba(48,209,88,.35)}
+.calgo.added{background:rgba(255,159,10,.14);color:var(--good);box-shadow:inset 0 0 0 1px rgba(255,159,10,.35)}
 .calbox{box-shadow:inset 0 0 0 1px rgba(10,132,255,.18)}
 .wc.incal::after{content:"";position:absolute;bottom:-9px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--label-2)}
 
@@ -174,7 +174,7 @@ a.btn{text-decoration:none}
 .mchip{background:var(--surface);border-radius:99px;padding:10px 14px;font-size:14px;color:var(--label);font-variant-numeric:tabular-nums}
 .mchip.has{color:var(--label-3)}
 .mchip.on{background:var(--accent);color:#000;font-weight:600}
-.savedok{background:rgba(48,209,88,.13);color:var(--good);border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:14px}
+.savedok{background:rgba(255,159,10,.13);color:var(--good);border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:14px}
 .btn[disabled]{opacity:.4;pointer-events:none}
 
 /* ---------- chart ---------- */
@@ -234,7 +234,7 @@ button.pill:active{background:var(--surface-2)}
   width:22px;height:22px;border-radius:50%;flex-shrink:0;border:1.5px solid var(--label-3);
   display:flex;align-items:center;justify-content:center;font-size:12px;color:#000;
 }
-.tick.on{background:var(--good);border-color:var(--good)}
+.tick.on{background:var(--good);border-color:var(--good);color:#000}
 
 /* ---------- hodiny v tréninku ---------- */
 .clockbox{margin:2px 0 22px}
@@ -245,6 +245,10 @@ button.pill:active{background:var(--surface-2)}
 .clocklbl{font-size:14px;color:var(--label-2)}
 .clockbar{height:5px;border-radius:99px;background:var(--surface-2);margin-top:12px;overflow:hidden}
 .clockbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width 1s linear}
+.runmode .doneban{background:rgba(10,132,255,.14);color:#5EB0FF}
+.runmode .tick.on{background:#0A84FF;border-color:#0A84FF;color:#fff}
+.runmode .repcount.ok b{color:#5EB0FF}
+.runmode .clockbar i.green{background:#0A84FF}
 .clockbar i.green{background:var(--good);transition:width .45s cubic-bezier(.22,1,.36,1)}
 .seg{display:flex;background:var(--surface);border-radius:12px;padding:3px;margin-top:26px;gap:3px}
 .seg button{flex:1;min-height:36px;border-radius:9px;font-size:15px;font-weight:600;color:var(--label-2)}
@@ -405,11 +409,11 @@ button.pill:active{background:var(--surface-2)}
 .donetoday{
   display:flex;align-items:center;justify-content:center;gap:10px;
   margin-top:30px;min-height:52px;border-radius:14px;
-  background:rgba(48,209,88,.13);color:var(--good);font-size:17px;font-weight:600;
+  background:rgba(255,159,10,.13);color:var(--good);font-size:17px;font-weight:600;
 }
 .doneban{
   display:flex;align-items:center;justify-content:center;min-height:82px;border-radius:22px;
-  background:rgba(48,209,88,.14);color:var(--good);font-size:24px;font-weight:600;letter-spacing:-.4px;
+  background:rgba(255,159,10,.14);color:var(--good);font-size:24px;font-weight:600;letter-spacing:-.4px;
 }
 
 /* ---------- záloha ---------- */
@@ -1669,7 +1673,7 @@ function scrollTop(){ var m=document.getElementById("main"); if(m) m.scrollTop=0
 function render(){
   var m=document.getElementById("main");
   var body = tab==="today" ? viewToday() : tab==="plan" ? viewPlan() : tab==="stats" ? viewStats() : viewHistory();
-  m.innerHTML = '<div class="page'+((tab==="today" && !DB.active) ? " center home" : "")+'">'+body+'</div>';
+  m.innerHTML = '<div class="page'+((tab==="today" && !DB.active) ? " center home" : (DB.active && DB.active.run ? " runmode" : ""))+'">'+body+'</div>';
   document.getElementById("nav").classList.remove("hidden");
   var nb=document.getElementById("notesbtn");
   nb.classList.toggle("hidden", tab==="today" && !DB.active);
@@ -1708,7 +1712,7 @@ function celebrate(){
     var W=cv.clientWidth, H=cv.clientHeight;
     cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
 
-    var COLORS=["#FF9F0A","#FFD60A","#30D158","#FFFFFF","#64D2FF"];
+    var COLORS=["#FF9F0A","#FFD60A","#0A84FF","#FFFFFF","#64D2FF"];
     var P=[], N=110;
     for (var i=0;i<N;i++){
       P.push({

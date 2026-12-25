@@ -1,5 +1,5 @@
 /* Offline cache. Verzi zvyš, když nahraješ novou verzi appky. */
-const CACHE = "trenink-v22";
+const CACHE = "trenink-v23";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png?v=3", "./icon-192.png?v=3", "./icon-512.png?v=3"];
 
 self.addEventListener("install", e => {
@@ -18,7 +18,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request)
+    (e.request.mode === "navigate" || /index\.html$|\/$/.test(new URL(e.request.url).pathname)
+      ? fetch(e.request.url, { cache: "no-cache" })
+      : fetch(e.request))
       .then(r => {
         const copy = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
